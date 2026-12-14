@@ -1,8 +1,10 @@
+
 import express from "express";
 import {toNodeHandler} from "better-auth/node";
 import {auth} from "./auth/auth.js";
-import { meRouter } from "./auth/me.routes.js";
-import { errorHandler } from "./shared/http/error.middleware.js";
+import {meRouter} from "./auth/me.routes.js";
+import {errorHandler} from "./shared/http/error.middleware.js";
+import {eventRouter} from "./event/event.routes.js";
 
 const app = express();
 
@@ -10,9 +12,9 @@ app.all("/api/auth/*splat", toNodeHandler(auth));
 
 app.use(express.json());
 app.use("/api", meRouter);
+app.use("/api/events", eventRouter);
 
 app.use(express.static("public"));
 app.use(errorHandler);
-
 
 export default app;
