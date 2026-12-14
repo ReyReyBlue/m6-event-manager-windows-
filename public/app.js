@@ -20,7 +20,6 @@ async function signIn(provider) {
         window.location.href = data.url;
 
     } catch (error) {
-        console.error("Sign-in error:", error);
         alert("Sign-in failed: " + error.message);
     }
 }
