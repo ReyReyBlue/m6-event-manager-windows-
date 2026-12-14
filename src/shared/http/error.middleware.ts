@@ -5,6 +5,7 @@ import {StatusCode} from "./status-codes.js";
 
 export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
     if (err instanceof z.ZodError) {
+        console.log("ZOD ERROR:", err.issues);
         res.status(StatusCode.BAD_REQUEST).json({
             error: "Vigane päring",
             details: z.flattenError(err).fieldErrors,
