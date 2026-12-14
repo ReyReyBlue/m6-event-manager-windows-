@@ -51,6 +51,8 @@ Issued tehakse järjekorras ja iga hilisem sõltub varasematest.
 
 #20: npm run db:migrate
 
+#21: npm run db:studio
+
 // kui auth.ts seadistus muutub, korda auth:generate → db:generate → db:migrate
 
 ---
