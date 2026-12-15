@@ -53,6 +53,12 @@ Issued tehakse järjekorras ja iga hilisem sõltub varasematest.
 
 #21: npm run db:studio
 
+#22: npm run seed -- [email]
+
+    **Hoiatus:** `npm run seed` kustutab kõik olemasolevad üritused andmebaasist ning loob näidisüritused uuesti. Kasuta seda ainult arenduskeskkonnas.
+
+Kui lisad käsule e-posti aadressi (`npm run seed -- [email]`), muudetakse vastava olemasoleva kasutaja roll administraatoriks.
+
 // kui auth.ts seadistus muutub, korda auth:generate → db:generate → db:migrate
 
 ---
@@ -74,3 +80,5 @@ Kood on kaustades domeeni kaupa, mitte kihi kaupa. Kõik ürituse failid on koos
 ![alt text](images/image-1.png)
 
 ![alt text](images/image-2.png)
+
+![alt text](image.png)
