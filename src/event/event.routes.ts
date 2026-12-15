@@ -16,3 +16,5 @@ eventRouter.use(requireAuth, requireRole("organizer"));
 eventRouter.get("/", eventController.findAll);
 eventRouter.get("/:id", eventController.findById);
 eventRouter.post("/", eventController.create);
+eventRouter.put("/:id", eventController.update);
+eventRouter.delete("/:id", eventController.delete);

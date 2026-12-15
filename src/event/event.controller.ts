@@ -26,4 +26,17 @@ export class EventController {
         const event = await this.service.create(dto, req.user!.id);
         res.status(StatusCode.CREATED).json(toEventResponse(event));
     };
+
+    update: RequestHandler = async (req, res) => {
+        const {id} = eventIdParams.parse(req.params);
+        const dto = createEventDto.parse(req.body);
+        const event = await this.service.update(id, dto, req.user!);
+        res.json(toEventResponse(event));
+    };
+
+    delete: RequestHandler = async (req, res) => {
+        const {id} = eventIdParams.parse(req.params);
+        await this.service.delete(id, req.user!);
+        res.status(StatusCode.NO_CONTENT).end();
+    };
 }

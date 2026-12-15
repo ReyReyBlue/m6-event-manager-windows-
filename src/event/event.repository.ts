@@ -33,4 +33,18 @@ export class EventRepository {
 
         return createdEvent;
     }
+
+    async update(id: string, event: Partial<CreateEvent>): Promise<Event | undefined> {
+        const [updatedEvent] = await this.db
+            .update(eventSchema)
+            .set(event)
+            .where(eq(eventSchema.id, id))
+            .returning();
+
+        return updatedEvent;
+    }
+
+    async delete(id: string): Promise<void> {
+        await this.db.delete(eventSchema).where(eq(eventSchema.id, id));
+    }
 }
