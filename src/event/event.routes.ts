@@ -18,3 +18,6 @@ eventRouter.get("/:id", eventController.findById);
 eventRouter.post("/", eventController.create);
 eventRouter.put("/:id", eventController.update);
 eventRouter.delete("/:id", eventController.delete);
+
+eventRouter.post("/:id/publish", eventController.publish);
+eventRouter.post("/:id/cancel", eventController.cancel);
