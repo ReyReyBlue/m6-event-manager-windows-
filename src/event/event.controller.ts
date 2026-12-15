@@ -39,4 +39,16 @@ export class EventController {
         await this.service.delete(id, req.user!);
         res.status(StatusCode.NO_CONTENT).end();
     };
+
+        publish: RequestHandler = async (req, res) => {
+        const {id} = eventIdParams.parse(req.params);
+        const event = await this.service.publish(id, req.user!);
+        res.json(toEventResponse(event));
+    };
+
+    cancel: RequestHandler = async (req, res) => {
+        const {id} = eventIdParams.parse(req.params);
+        const event = await this.service.cancel(id, req.user!);
+        res.json(toEventResponse(event));
+    };
 }
