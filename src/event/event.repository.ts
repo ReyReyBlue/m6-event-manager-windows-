@@ -11,6 +11,14 @@ export class EventRepository {
         return this.db.select().from(eventSchema).orderBy(asc(eventSchema.startsAt), asc(eventSchema.id));
     }
 
+    async findAllPublished(): Promise<Event[]> {
+        return this.db
+            .select()
+            .from(eventSchema)
+            .where(eq(eventSchema.status, "published"))
+            .orderBy(asc(eventSchema.startsAt), asc(eventSchema.id));
+    }
+
     async findAllByOrganizerId(organizerId: string): Promise<Event[]> {
         return this.db
             .select()

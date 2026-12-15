@@ -11,6 +11,11 @@ const eventController = new EventController(eventService);
 
 export const eventRouter = Router();
 
+export const publicEventRouter = Router();
+
+publicEventRouter.get("/", eventController.findAllPublished);
+publicEventRouter.get("/:id", eventController.findPublishedById);
+
 eventRouter.use(requireAuth, requireRole("organizer"));
 
 eventRouter.get("/", eventController.findAll);
