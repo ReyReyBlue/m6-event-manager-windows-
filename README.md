@@ -47,7 +47,7 @@ Issued tehakse järjekorras ja iga hilisem sõltub varasematest.
 
 #18: npm run auth:generate
 
-#19: npm run db:generate -- --name=create_auth_tables  
+#19: npm run db:generate -- --name=create_auth_tables
 
 #20: npm run db:migrate
 
@@ -55,11 +55,41 @@ Issued tehakse järjekorras ja iga hilisem sõltub varasematest.
 
 #22: npm run seed -- [email]
 
+#23: npm test
+
+#24: npm run test:watch //Testide automaatseks käivitamiseks arendamise ajal
+
     **Hoiatus:** `npm run seed` kustutab kõik olemasolevad üritused andmebaasist ning loob näidisüritused uuesti. Kasuta seda ainult arenduskeskkonnas.
 
 Kui lisad käsule e-posti aadressi (`npm run seed -- [email]`), muudetakse vastava olemasoleva kasutaja roll administraatoriks.
 
 // kui auth.ts seadistus muutub, korda auth:generate → db:generate → db:migrate
+
+---
+
+## Automaattestid
+
+Testide käivitamiseks on vaja eraldi PostgreSQL-i testandmebaasi. See töötab pordil `5433` ning kasutab andmebaasi `app_test`. Testid ei kasuta arendusandmebaasi.
+
+**Testandmebaasi käivitamine:**
+
+```bash
+docker compose up -d postgres-test
+```
+
+**Kõigi testide käivitamine:**
+
+```bash
+npm test
+```
+
+**Testide automaatne käivitamine arendamise ajal:**
+
+```bash
+npm run test:watch
+```
+
+Testid kasutavad `.env.test` konfiguratsioonifaili. Uue keskkonnamuutuja lisamisel `src/config/env.ts` faili tuleb see lisada ka `.env.test` faili.
 
 ---
 
@@ -73,6 +103,7 @@ NODE_ENV=
 DATABASE_URL=
 
 ---
+
 Kood on kaustades domeeni kaupa, mitte kihi kaupa. Kõik ürituse failid on koos, mitte "kõik controllerid ühes kaustas":
 
 ![alt text](images/image.png)

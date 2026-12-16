@@ -1,6 +1,6 @@
 ## Mis muutus
 
-Closes #4
+Closes #
 
 ## Kuidas kontrollida
 
@@ -12,3 +12,4 @@ Closes #4
 - [ ] `npm run format:check` on puhas
 - [ ] `npm run typecheck` on puhas
 - [ ] Proovisin käsitsi (brauser, Postman või `curl`)
+- [ ] `npm test` on roheline
