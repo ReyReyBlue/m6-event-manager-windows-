@@ -4,11 +4,13 @@ import {db} from "../db/index.js";
 import {env} from "../config/env.js";
 import * as schema from "../db/schema/auth.js";
 import {ROLES} from "./roles.js";
+import {testUtils} from "better-auth/plugins";
 
 export const auth = betterAuth({
     baseURL: env.BETTER_AUTH_URL,
     secret: env.BETTER_AUTH_SECRET,
     database: drizzleAdapter(db, {provider: "pg", schema}),
+    plugins: env.NODE_ENV === "test" ? [testUtils()] : [],
 
     socialProviders: {
         google: {
