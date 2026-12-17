@@ -4,6 +4,7 @@ import app from "../../src/app.js";
 import {createEventAsOrganizer, createPublishedEvent} from "../helpers/api.js";
 import {loginAs} from "../helpers/auth.js";
 import {eventBody} from "../helpers/factories.js";
+import {pool} from "../../src/db/index.js";
 
 describe("/api/events (haldus)", () => {
     it("tagastab 401, kui kasutaja pole sisse loginud", async () => {
@@ -131,6 +132,24 @@ describe("/api/events (haldus)", () => {
 
         expect(response.status).toBe(204);
         expect(response.body).toEqual({});
+    });
+
+    it("kustutab mustandi kustutamisel ka selle piletitüübid", async () => {
+        const {organizer, event} = await createEventAsOrganizer();
+
+        await pool.query(
+            `INSERT INTO ticket_types (event_id, name, price_cents, capacity, sold)
+             VALUES ($1, $2, $3, $4, $5)`,
+            [event.id, "Tavapilet", 1000, 10, 0],
+        );
+
+        const response = await request(app).delete(`/api/events/${event.id}`).set("Cookie", organizer.cookie);
+
+        expect(response.status).toBe(204);
+
+        const result = await pool.query("SELECT id FROM ticket_types WHERE event_id = $1", [event.id]);
+
+        expect(result.rows).toHaveLength(0);
     });
 
     it("tagastab 404 pärast ürituse kustutamist", async () => {
