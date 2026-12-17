@@ -10,5 +10,11 @@ export default defineConfig({
         globalSetup: ["tests/global-setup.ts"],
         setupFiles: ["tests/setup.ts"],
         fileParallelism: false,
+        coverage: {
+            provider: "v8",
+            include: ["src/**/*.ts"],
+            exclude: ["src/server.ts", "src/scripts/**"],
+            reporter: ["text", "html"],
+        },
     },
 });
