@@ -1,0 +1,43 @@
+import {and, eq} from "drizzle-orm";
+import type {Database} from "../db/index.js";
+import {type CreateTicketType, type TicketType, ticketTypeSchema} from "../db/schema/ticket-type.schema.js";
+import {UnexpectedError} from "../shared/errors/unexpected.error.js";
+
+export class TicketTypeRepository {
+    constructor(private readonly db: Database) {}
+
+    async findAllByEventId(eventId: string): Promise<TicketType[]> {
+        return this.db.select().from(ticketTypeSchema).where(eq(ticketTypeSchema.eventId, eventId));
+    }
+
+    async findById(eventId: string, id: string): Promise<TicketType | undefined> {
+        const [ticketType] = await this.db
+            .select()
+            .from(ticketTypeSchema)
+            .where(and(eq(ticketTypeSchema.id, id), eq(ticketTypeSchema.eventId, eventId)));
+        return ticketType;
+    }
+
+    async create(ticketType: CreateTicketType): Promise<TicketType> {
+        const [created] = await this.db.insert(ticketTypeSchema).values(ticketType).returning();
+
+        if (!created) {
+            throw new UnexpectedError("INSERT ei tagastanud piletitüüpi");
+        }
+
+        return created;
+    }
+
+    async update(id: string, ticketType: Partial<CreateTicketType>): Promise<TicketType | undefined> {
+        const [updated] = await this.db
+            .update(ticketTypeSchema)
+            .set(ticketType)
+            .where(eq(ticketTypeSchema.id, id))
+            .returning();
+        return updated;
+    }
+
+    async delete(id: string): Promise<void> {
+        await this.db.delete(ticketTypeSchema).where(eq(ticketTypeSchema.id, id));
+    }
+}

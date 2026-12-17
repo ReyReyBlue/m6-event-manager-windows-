@@ -19,6 +19,15 @@ export function eventBody(overrides: Record<string, unknown> = {}) {
     };
 }
 
+export function ticketTypeBody(overrides: Record<string, unknown> = {}) {
+    return {
+        name: "Tavapilet",
+        priceCents: 2500,
+        capacity: 100,
+        ...overrides,
+    };
+}
+
 export function buildEvent(overrides: Partial<Event> = {}): Event {
     return {
         id: crypto.randomUUID(),

@@ -1,10 +1,10 @@
-
 import express from "express";
 import {toNodeHandler} from "better-auth/node";
 import {auth} from "./auth/auth.js";
 import {meRouter} from "./auth/me.routes.js";
 import {errorHandler} from "./shared/http/error.middleware.js";
 import {eventRouter, publicEventRouter} from "./event/event.routes.js";
+import {ticketTypeRouter} from "./ticket-type/ticket-type.routes.js";
 
 const app = express();
 
@@ -14,6 +14,7 @@ app.use(express.json());
 
 app.use("/api", meRouter);
 app.use("/api/public/events", publicEventRouter);
+app.use("/api/events/:eventId/ticket-types", ticketTypeRouter);
 app.use("/api/events", eventRouter);
 
 app.use(express.static("public"));
