@@ -42,10 +42,13 @@ export class OrderService {
         user: AuthUser,
         ticketTypes: Map<string, TicketType>,
     ): Promise<OrderWithTickets> {
+        // Sorteerime alati sama ID-järjekorra järgi, et vältida deadlock'i.
+        const items = [...dto.items].sort((a, b) => a.ticketTypeId.localeCompare(b.ticketTypeId));
+
         return this.db.transaction(async (tx) => {
             const tickets: Omit<CreateTicket, "orderId">[] = [];
 
-            for (const item of dto.items) {
+            for (const item of items) {
                 const reserved = await this.ticketTypeRepository.reserve(
                     dto.eventId,
                     item.ticketTypeId,

@@ -1,4 +1,3 @@
-
 import request from "supertest";
 import {describe, expect, it} from "vitest";
 import app from "../../src/app.js";
@@ -112,5 +111,23 @@ describe("/api/orders", () => {
             .send(orderBody(event.id, [{ticketTypeId: otherTicketType.id, quantity: 1}]));
 
         expect(response.status).toBe(404);
+    });
+
+    it("müüb viimase pileti ainult ühele, kui kaks ostjat ostavad seda samal ajal", async () => {
+        const {
+            event,
+            ticketTypes: [ticketType],
+        } = await createOnSaleEvent([{capacity: 1}]);
+        const buyerA = await loginAs("attendee");
+        const buyerB = await loginAs("attendee");
+        const body = orderBody(event.id, [{ticketTypeId: ticketType.id, quantity: 1}]);
+
+        const responses = await Promise.all([
+            request(app).post("/api/orders").set("Cookie", buyerA.cookie).send(body),
+            request(app).post("/api/orders").set("Cookie", buyerB.cookie).send(body),
+        ]);
+
+        const statuses = responses.map((response) => response.status).sort();
+        expect(statuses).toEqual([201, 409]);
     });
 });
