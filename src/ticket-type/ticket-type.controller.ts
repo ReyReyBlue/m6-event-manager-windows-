@@ -4,6 +4,7 @@ import {StatusCode} from "../shared/http/status-codes.js";
 import {createTicketTypeDto} from "./dto/create-ticket-type.dto.js";
 import {toTicketTypeResponse} from "./dto/ticket-type-response.dto.js";
 import type {TicketTypeService} from "./ticket-type.service.js";
+import {toPublicTicketTypeResponse} from "./dto/public-ticket-type-response.dto.js";
 
 export const eventParams = z.object({eventId: z.uuid()});
 export const ticketTypeParams = z.object({eventId: z.uuid(), id: z.uuid()});
@@ -15,6 +16,12 @@ export class TicketTypeController {
         const {eventId} = eventParams.parse(req.params);
         const ticketTypes = await this.service.findAll(eventId, req.user!);
         res.json(ticketTypes.map(toTicketTypeResponse));
+    };
+
+    findAllPublished: RequestHandler = async (req, res) => {
+        const {eventId} = eventParams.parse(req.params);
+        const ticketTypes = await this.service.findAllPublished(eventId);
+        res.json(ticketTypes.map(toPublicTicketTypeResponse));
     };
 
     create: RequestHandler = async (req, res) => {
