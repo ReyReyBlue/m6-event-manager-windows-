@@ -4,7 +4,7 @@ import {auth} from "./auth/auth.js";
 import {meRouter} from "./auth/me.routes.js";
 import {errorHandler} from "./shared/http/error.middleware.js";
 import {eventRouter, publicEventRouter} from "./event/event.routes.js";
-import {ticketTypeRouter} from "./ticket-type/ticket-type.routes.js";
+import {publicTicketTypeRouter, ticketTypeRouter} from "./ticket-type/ticket-type.routes.js";
 
 const app = express();
 
@@ -13,6 +13,7 @@ app.all("/api/auth/*splat", toNodeHandler(auth));
 app.use(express.json());
 
 app.use("/api", meRouter);
+app.use("/api/events/:eventId/ticket-types", publicTicketTypeRouter);
 app.use("/api/public/events", publicEventRouter);
 app.use("/api/events/:eventId/ticket-types", ticketTypeRouter);
 app.use("/api/events", eventRouter);

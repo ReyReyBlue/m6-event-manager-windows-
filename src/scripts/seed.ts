@@ -4,6 +4,7 @@ import {env} from "../config/env.js";
 import {db, pool} from "../db/index.js";
 import {user} from "../db/schema/auth.js";
 import {type CreateEvent, type EventStatusEnum, eventSchema} from "../db/schema/event.schema.js";
+import {ticketTypeSchema} from "../db/schema/ticket-type.schema.js";
 import {UnexpectedError} from "../shared/errors/unexpected.error.js";
 
 if (env.NODE_ENV === "production") {
@@ -54,11 +55,7 @@ function buildEvent(
 const realUserEmail = process.argv[2];
 
 if (realUserEmail) {
-    const [realUser] = await db
-        .update(user)
-        .set({role: "admin"})
-        .where(eq(user.email, realUserEmail))
-        .returning();
+    const [realUser] = await db.update(user).set({role: "admin"}).where(eq(user.email, realUserEmail)).returning();
     if (!realUser) {
         console.error(`Kasutajat ${realUserEmail} pole. Logi enne korra sisse.`);
         process.exit(1);
@@ -89,5 +86,15 @@ const events = await db
     ])
     .returning();
 
-console.log(`Valmis: 6 kasutajat, ${events.length} üritust`);
+const ticketTypes = await db
+    .insert(ticketTypeSchema)
+    .values(
+        events.flatMap((event) => [
+            {eventId: event.id, name: "Tavapilet", priceCents: 2500, capacity: 100},
+            {eventId: event.id, name: "VIP", priceCents: 7500, capacity: 10},
+        ]),
+    )
+    .returning();
+
+console.log(`Valmis: 6 kasutajat, ${events.length} üritust, ${ticketTypes.length} piletitüüpi`);
 await pool.end();

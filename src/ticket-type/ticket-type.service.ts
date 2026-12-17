@@ -17,6 +17,11 @@ export class TicketTypeService {
         return this.repository.findAllByEventId(eventId);
     }
 
+    async findAllPublished(eventId: string): Promise<TicketType[]> {
+        await this.eventService.findPublishedById(eventId);
+        return this.repository.findAllByEventId(eventId);
+    }
+
     async create(eventId: string, ticketType: CreateTicketTypeDto, user: AuthUser): Promise<TicketType> {
         await this.findEditableEvent(eventId, user);
         return this.repository.create({...ticketType, eventId});

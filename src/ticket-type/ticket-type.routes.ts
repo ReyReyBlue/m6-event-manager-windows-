@@ -18,3 +18,7 @@ ticketTypeRouter.get("/", ticketTypeController.findAll);
 ticketTypeRouter.post("/", ticketTypeController.create);
 ticketTypeRouter.put("/:id", ticketTypeController.update);
 ticketTypeRouter.delete("/:id", ticketTypeController.delete);
+
+export const publicTicketTypeRouter = Router({mergeParams: true});
+
+publicTicketTypeRouter.get("/", ticketTypeController.findAllPublished);
