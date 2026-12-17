@@ -113,6 +113,32 @@ describe("/api/orders", () => {
         expect(response.status).toBe(404);
     });
 
+    it("näitab kasutajale ainult tema enda tellimusi koos piletitega", async () => {
+        const {event, ticketTypes} = await createOnSaleEvent([{name: "Tavapilet", priceCents: 2500, capacity: 10}]);
+        const buyerA = await loginAs("attendee");
+        const buyerB = await loginAs("attendee");
+        const body = orderBody(event.id, [{ticketTypeId: ticketTypes[0].id, quantity: 1}]);
+
+        const orderA = await request(app).post("/api/orders").set("Cookie", buyerA.cookie).send(body);
+        const orderB = await request(app).post("/api/orders").set("Cookie", buyerB.cookie).send(body);
+
+        expect(orderA.status).toBe(201);
+        expect(orderB.status).toBe(201);
+
+        const response = await request(app).get("/api/orders/me").set("Cookie", buyerA.cookie);
+
+        expect(response.status).toBe(200);
+        expect(response.body).toHaveLength(1);
+        expect(response.body[0]).toMatchObject({
+            id: orderA.body.id,
+            eventId: event.id,
+            status: "paid",
+        });
+        expect(response.body[0].tickets).toHaveLength(1);
+        expect(response.body[0].tickets[0].status).toBe("active");
+        expect(response.body.some((order: {id: string}) => order.id === orderB.body.id)).toBe(false);
+    });
+
     it("müüb viimase pileti ainult ühele, kui kaks ostjat ostavad seda samal ajal", async () => {
         const {
             event,

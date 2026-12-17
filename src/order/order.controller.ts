@@ -12,4 +12,9 @@ export class OrderController {
         const order = await this.service.create(dto, req.user!);
         res.status(StatusCode.CREATED).json(toOrderResponse(order));
     };
+
+    findMine: RequestHandler = async (req, res) => {
+        const orders = await this.service.findMine(req.user!);
+        res.json(orders.map(toOrderResponse));
+    };
 }
