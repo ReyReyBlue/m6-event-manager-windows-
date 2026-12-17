@@ -1,4 +1,3 @@
-
 import type {AuthUser} from "../auth/express.js";
 import type {Event, EventStatusEnum} from "../db/schema/event.schema.js";
 import {ConflictError, ForbiddenError, NotFoundError} from "../shared/errors/http.errors.js";
@@ -85,12 +84,7 @@ export class EventService {
         return this.changeStatus(id, user, "published", "cancelled");
     }
 
-    private async changeStatus(
-        id: string,
-        user: AuthUser,
-        from: EventStatusEnum,
-        to: EventStatusEnum,
-    ): Promise<Event> {
+    private async changeStatus(id: string, user: AuthUser, from: EventStatusEnum, to: EventStatusEnum): Promise<Event> {
         const event = await this.findOwnedById(id, user);
 
         if (event.status !== from) {

@@ -12,8 +12,6 @@ const envSchema = z.object({
     GITHUB_CLIENT_SECRET: z.string().min(1),
 });
 
-
-
 const parseEnv = () => {
     const result = envSchema.safeParse(process.env);
     if (!result.success) {

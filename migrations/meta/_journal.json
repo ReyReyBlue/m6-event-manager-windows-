@@ -22,6 +22,13 @@
       "when": 1797493516901,
       "tag": "20261217074516_create_ticket_types_table",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797503244191,
+      "tag": "20261217102724_create_orders_and_tickets_tables",
+      "breakpoints": true
     }
   ]
 }
