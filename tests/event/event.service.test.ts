@@ -112,6 +112,14 @@ describe("EventService", () => {
         expect(repository.delete).not.toHaveBeenCalled();
     });
 
+    it("findPublishedById tagastab avaldatud ürituse", async () => {
+        const event = buildEvent({status: "published"});
+
+        repository.findById.mockResolvedValue(event);
+
+        await expect(service.findPublishedById(event.id)).resolves.toEqual(event);
+    });
+
     it("findPublishedById ei tagasta mustandis üritust", async () => {
         const event = buildEvent({status: "draft"});
 

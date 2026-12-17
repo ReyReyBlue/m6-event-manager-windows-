@@ -61,6 +61,8 @@ Issued tehakse järjekorras ja iga hilisem sõltub varasematest.
 
     **Hoiatus:** `npm run seed` kustutab kõik olemasolevad üritused andmebaasist ning loob näidisüritused uuesti. Kasuta seda ainult arenduskeskkonnas.
 
+#25: npm run test:coverage //Testide käivitamiseks koos koodikatvuse raportiga
+
 Kui lisad käsule e-posti aadressi (`npm run seed -- [email]`), muudetakse vastava olemasoleva kasutaja roll administraatoriks.
 
 // kui auth.ts seadistus muutub, korda auth:generate → db:generate → db:migrate
