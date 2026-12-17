@@ -6,7 +6,9 @@ import {EventRepository} from "./event.repository.js";
 import {EventService} from "./event.service.js";
 
 const eventRepository = new EventRepository(db);
-const eventService = new EventService(eventRepository);
+
+export const eventService = new EventService(eventRepository);
+
 const eventController = new EventController(eventService);
 
 export const eventRouter = Router();
