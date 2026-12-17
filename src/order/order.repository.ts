@@ -1,4 +1,4 @@
-import {and, eq} from "drizzle-orm";
+import {and, asc, desc, eq, inArray} from "drizzle-orm";
 import type {Database, Transaction} from "../db/index.js";
 import {
     type CreateOrder,
@@ -31,6 +31,33 @@ export class OrderRepository {
             .returning();
 
         return {...createdOrder, tickets: createdTickets};
+    }
+
+    async findAllByUserId(userId: string): Promise<OrderWithTickets[]> {
+        const orders = await this.db
+            .select()
+            .from(orderSchema)
+            .where(eq(orderSchema.userId, userId))
+            .orderBy(desc(orderSchema.createdAt), asc(orderSchema.id));
+
+        if (orders.length === 0) {
+            return [];
+        }
+
+        const tickets = await this.db
+            .select()
+            .from(ticketSchema)
+            .where(
+                inArray(
+                    ticketSchema.orderId,
+                    orders.map((order) => order.id),
+                ),
+            );
+
+        return orders.map((order) => ({
+            ...order,
+            tickets: tickets.filter((ticket) => ticket.orderId === order.id),
+        }));
     }
 
     async markPaid(id: string, tx?: Transaction): Promise<OrderWithTickets | undefined> {

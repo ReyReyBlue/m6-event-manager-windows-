@@ -16,3 +16,4 @@ export const orderRouter = Router();
 orderRouter.use(requireAuth);
 
 orderRouter.post("/", orderController.create);
+orderRouter.get("/me", orderController.findMine);

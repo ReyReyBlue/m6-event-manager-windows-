@@ -37,6 +37,10 @@ export class OrderService {
         return order;
     }
 
+    async findMine(user: AuthUser): Promise<OrderWithTickets[]> {
+        return this.orderRepository.findAllByUserId(user.id);
+    }
+
     private async reserve(
         dto: CreateOrderDto,
         user: AuthUser,

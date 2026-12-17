@@ -4,8 +4,9 @@ import {env} from "../config/env.js";
 import {db, pool} from "../db/index.js";
 import {user} from "../db/schema/auth.js";
 import {type CreateEvent, type EventStatusEnum, eventSchema} from "../db/schema/event.schema.js";
-import {ticketTypeSchema} from "../db/schema/ticket-type.schema.js";
+import {type TicketType, ticketTypeSchema} from "../db/schema/ticket-type.schema.js";
 import {UnexpectedError} from "../shared/errors/unexpected.error.js";
+import {type Ticket, orderSchema, ticketSchema} from "../db/schema/order.schema.js";
 
 if (env.NODE_ENV === "production") {
     console.error("Seederit ei käivitata tootmises");
@@ -52,6 +53,39 @@ function buildEvent(
     };
 }
 
+type SeedItem = {ticketType: TicketType; quantity: number};
+type SeedOrderStatus = "pending" | "paid" | "expired";
+
+async function createOrder(userId: string, eventId: string, items: SeedItem[], status: SeedOrderStatus) {
+    const ticketStatus: Ticket["status"] =
+        status === "paid" ? "active" : status === "pending" ? "pending" : "cancelled";
+
+    const tickets = items.flatMap(({ticketType, quantity}) =>
+        Array.from({length: quantity}, () => ({
+            ticketTypeId: ticketType.id,
+            priceCents: ticketType.priceCents,
+            code: crypto.randomUUID(),
+            status: ticketStatus,
+        })),
+    );
+
+    const totalCents = tickets.reduce((sum, ticket) => sum + ticket.priceCents, 0);
+
+    const [order] = await db.insert(orderSchema).values({userId, eventId, status, totalCents}).returning();
+    if (!order) throw new UnexpectedError("Tellimust ei loodud");
+
+    await db.insert(ticketSchema).values(tickets.map((ticket) => ({...ticket, orderId: order.id})));
+
+    if (status !== "expired") {
+        for (const {ticketType, quantity} of items) {
+            await db
+                .update(ticketTypeSchema)
+                .set({sold: sql`${ticketTypeSchema.sold} + ${quantity}`})
+                .where(eq(ticketTypeSchema.id, ticketType.id));
+        }
+    }
+}
+
 const realUserEmail = process.argv[2];
 
 if (realUserEmail) {
@@ -69,8 +103,8 @@ await db.delete(user).where(like(user.email, "%@seed.test"));
 const organizerA = await createUser("Kati Korraldaja", "organizer-a@seed.test", "organizer");
 const organizerB = await createUser("Mart Korraldaja", "organizer-b@seed.test", "organizer");
 await createUser("Siim Turvamees", "security@seed.test", "security");
-await createUser("Anu Ostja", "attendee-a@seed.test", "attendee");
-await createUser("Peeter Ostja", "attendee-b@seed.test", "attendee");
+const attendeeA = await createUser("Anu Ostja", "attendee-a@seed.test", "attendee");
+const attendeeB = await createUser("Peeter Ostja", "attendee-b@seed.test", "attendee");
 await createUser("Admin", "admin@seed.test", "admin");
 
 const events = await db
@@ -95,6 +129,57 @@ const ticketTypes = await db
         ]),
     )
     .returning();
+
+function eventByTitle(title: string) {
+    const event = events.find((candidate) => candidate.title === title);
+    if (!event) throw new UnexpectedError(`Üritust "${title}" pole`);
+    return event;
+}
+
+function typeOf(eventTitle: string, name: string): TicketType {
+    const event = eventByTitle(eventTitle);
+    const ticketType = ticketTypes.find((candidate) => candidate.eventId === event.id && candidate.name === name);
+    if (!ticketType) throw new UnexpectedError(`Piletitüüpi "${name}" pole`);
+    return ticketType;
+}
+
+const rock = eventByTitle("Rokiõhtu");
+const jazz = eventByTitle("Jazzi õhtu");
+const tonight = eventByTitle("Elektroonilise muusika öö");
+const opera = eventByTitle("Ooperigala");
+
+// Rokiõhtu VIP on välja müüdud (10/10)
+await createOrder(attendeeA.id, rock.id, [{ticketType: typeOf("Rokiõhtu", "VIP"), quantity: 4}], "paid");
+await createOrder(attendeeB.id, rock.id, [{ticketType: typeOf("Rokiõhtu", "VIP"), quantity: 6}], "paid");
+await createOrder(attendeeA.id, rock.id, [{ticketType: typeOf("Rokiõhtu", "Tavapilet"), quantity: 2}], "paid");
+
+// Täna õhtul: kehtivad piletid skännimiseks (#40)
+await createOrder(
+    attendeeA.id,
+    tonight.id,
+    [{ticketType: typeOf("Elektroonilise muusika öö", "Tavapilet"), quantity: 2}],
+    "paid",
+);
+
+// Makse ootel ja aegunud tellimus
+await createOrder(attendeeB.id, jazz.id, [{ticketType: typeOf("Jazzi õhtu", "Tavapilet"), quantity: 2}], "pending");
+await createOrder(attendeeA.id, jazz.id, [{ticketType: typeOf("Jazzi õhtu", "VIP"), quantity: 1}], "expired");
+
+// Möödunud üritus
+await createOrder(attendeeA.id, opera.id, [{ticketType: typeOf("Ooperigala", "Tavapilet"), quantity: 2}], "paid");
+
+if (realUserEmail) {
+    const [realUser] = await db.select().from(user).where(eq(user.email, realUserEmail));
+    if (realUser) {
+        await createOrder(realUser.id, rock.id, [{ticketType: typeOf("Rokiõhtu", "Tavapilet"), quantity: 2}], "paid");
+        await createOrder(
+            realUser.id,
+            tonight.id,
+            [{ticketType: typeOf("Elektroonilise muusika öö", "VIP"), quantity: 1}],
+            "paid",
+        );
+    }
+}
 
 console.log(`Valmis: 6 kasutajat, ${events.length} üritust, ${ticketTypes.length} piletitüüpi`);
 await pool.end();
