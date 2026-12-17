@@ -15,6 +15,13 @@
       "when": 1797249172121,
       "tag": "20261214115252_create_events_table",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797493516901,
+      "tag": "20261217074516_create_ticket_types_table",
+      "breakpoints": true
     }
   ]
 }
