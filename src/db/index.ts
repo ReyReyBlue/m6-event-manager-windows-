@@ -11,3 +11,4 @@ export const db = drizzle({
     casing: "snake_case",
 });
 export type Database = typeof db;
+export type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];

@@ -1,5 +1,5 @@
-import {and, eq} from "drizzle-orm";
-import type {Database} from "../db/index.js";
+import {and, eq, sql} from "drizzle-orm";
+import type {Database, Transaction} from "../db/index.js";
 import {type CreateTicketType, type TicketType, ticketTypeSchema} from "../db/schema/ticket-type.schema.js";
 import {UnexpectedError} from "../shared/errors/unexpected.error.js";
 
@@ -26,6 +26,22 @@ export class TicketTypeRepository {
         }
 
         return created;
+    }
+
+    async reserve(eventId: string, id: string, quantity: number, tx?: Transaction): Promise<TicketType | undefined> {
+        const db = tx ?? this.db;
+        const [ticketType] = await db
+            .update(ticketTypeSchema)
+            .set({sold: sql`${ticketTypeSchema.sold} + ${quantity}`})
+            .where(
+                and(
+                    eq(ticketTypeSchema.id, id),
+                    eq(ticketTypeSchema.eventId, eventId),
+                    sql`${ticketTypeSchema.sold} + ${quantity} <= ${ticketTypeSchema.capacity}`,
+                ),
+            )
+            .returning();
+        return ticketType;
     }
 
     async update(id: string, ticketType: Partial<CreateTicketType>): Promise<TicketType | undefined> {

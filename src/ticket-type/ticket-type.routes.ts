@@ -6,7 +6,7 @@ import {TicketTypeController} from "./ticket-type.controller.js";
 import {TicketTypeRepository} from "./ticket-type.repository.js";
 import {TicketTypeService} from "./ticket-type.service.js";
 
-const ticketTypeRepository = new TicketTypeRepository(db);
+export const ticketTypeRepository = new TicketTypeRepository(db);
 const ticketTypeService = new TicketTypeService(ticketTypeRepository, eventService);
 const ticketTypeController = new TicketTypeController(ticketTypeService);
 

@@ -23,3 +23,26 @@ export async function createTicketType(eventId: string, cookie: string, override
 
     return response.body;
 }
+
+export async function createOnSaleEvent(ticketTypes: Record<string, unknown>[] = []) {
+    const now = new Date();
+    const yesterday = new Date(now);
+    yesterday.setDate(yesterday.getDate() - 1);
+    const tomorrow = new Date(now);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+
+    const {organizer, event} = await createPublishedEvent({
+        startsAt: tomorrow.toISOString(),
+        endsAt: new Date(tomorrow.getTime() + 60 * 60 * 1000).toISOString(),
+        salesStartAt: yesterday.toISOString(),
+        salesEndAt: tomorrow.toISOString(),
+    });
+
+    const createdTicketTypes = [];
+
+    for (const ticketType of ticketTypes) {
+        createdTicketTypes.push(await createTicketType(event.id, organizer.cookie, ticketType));
+    }
+
+    return {organizer, event, ticketTypes: createdTicketTypes};
+}
