@@ -5,6 +5,7 @@ import {meRouter} from "./auth/me.routes.js";
 import {errorHandler} from "./shared/http/error.middleware.js";
 import {eventRouter, publicEventRouter} from "./event/event.routes.js";
 import {publicTicketTypeRouter, ticketTypeRouter} from "./ticket-type/ticket-type.routes.js";
+import {orderRouter} from "./order/order.routes.js";
 
 const app = express();
 
@@ -17,6 +18,7 @@ app.use("/api/events/:eventId/ticket-types", publicTicketTypeRouter);
 app.use("/api/public/events", publicEventRouter);
 app.use("/api/events/:eventId/ticket-types", ticketTypeRouter);
 app.use("/api/events", eventRouter);
+app.use("/api/orders", orderRouter);
 
 app.use(express.static("public"));
 app.use(errorHandler);

@@ -63,3 +63,10 @@ export function buildUser(role: Role, overrides: Partial<AuthUser> = {}): AuthUs
         ...overrides,
     };
 }
+
+export function orderBody(eventId: string, items: {ticketTypeId: string; quantity: number}[]) {
+    return {
+        eventId,
+        items,
+    };
+}

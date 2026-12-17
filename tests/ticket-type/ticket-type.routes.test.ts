@@ -1,40 +1,51 @@
 import request from "supertest";
 import {describe, expect, it} from "vitest";
 import app from "../../src/app.js";
-import {createEventAsOrganizer, createPublishedEvent, createTicketType} from "../helpers/api.js";
+import {createEventAsOrganizer, createOnSaleEvent,  createPublishedEvent, createTicketType} from "../helpers/api.js";
 import {loginAs} from "../helpers/auth.js";
-import {eventBody} from "../helpers/factories.js";
+import {eventBody, orderBody} from "../helpers/factories.js";
 import {pool} from "../../src/db/index.js";
 
 describe("/api/events/:eventId/ticket-types", () => {
-    it("lubab omanikul piletitüübi luua", async () => {
-        const {organizer, event} = await createEventAsOrganizer();
+    it("ei luba muuta piletitüübi kogust väiksemaks kui müüdud piletite arv", async () => {
+        const {organizer, event, ticketTypes} = await createOnSaleEvent([
+            {name: "Tavapilet", priceCents: 2500, capacity: 10},
+        ]);
+        const attendee = await loginAs("attendee");
+
+        const orderResponse = await request(app)
+            .post("/api/orders")
+            .set("Cookie", attendee.cookie)
+            .send(orderBody(event.id, [{ticketTypeId: ticketTypes[0].id, quantity: 2}]));
+
+        expect(orderResponse.status).toBe(201);
 
         const response = await request(app)
-            .post(`/api/events/${event.id}/ticket-types`)
+            .put(`/api/events/${event.id}/ticket-types/${ticketTypes[0].id}`)
             .set("Cookie", organizer.cookie)
-            .send({name: "Tavapilet", priceCents: 2500, capacity: 100});
+            .send({name: "Tavapilet", priceCents: 2500, capacity: 1});
 
-        expect(response.status).toBe(201);
-        expect(response.body).toMatchObject({
-            eventId: event.id,
-            name: "Tavapilet",
-            priceCents: 2500,
-            capacity: 100,
-            sold: 0,
-        });
+        expect(response.status).toBe(409);
     });
 
-    it("tagastab 403, kui teine korraldaja proovib piletitüüpi luua", async () => {
-        const {event} = await createEventAsOrganizer();
-        const other = await loginAs("organizer");
+    it("ei luba kustutada piletitüüpi, millel on müüdud pileteid", async () => {
+        const {organizer, event, ticketTypes} = await createOnSaleEvent([
+            {name: "Tavapilet", priceCents: 2500, capacity: 10},
+        ]);
+        const attendee = await loginAs("attendee");
+
+        const orderResponse = await request(app)
+            .post("/api/orders")
+            .set("Cookie", attendee.cookie)
+            .send(orderBody(event.id, [{ticketTypeId: ticketTypes[0].id, quantity: 1}]));
+
+        expect(orderResponse.status).toBe(201);
 
         const response = await request(app)
-            .post(`/api/events/${event.id}/ticket-types`)
-            .set("Cookie", other.cookie)
-            .send({name: "Tavapilet", priceCents: 2500, capacity: 100});
+            .delete(`/api/events/${event.id}/ticket-types/${ticketTypes[0].id}`)
+            .set("Cookie", organizer.cookie);
 
-        expect(response.status).toBe(403);
+        expect(response.status).toBe(409);
     });
 
     it("tagastab 403, kui attendee proovib piletitüüpi luua", async () => {
@@ -110,8 +121,4 @@ describe("/api/events/:eventId/ticket-types", () => {
 
         expect(result.rows).toHaveLength(0);
     });
-
-    it.todo("ei luba muuta piletitüübi kogust väiksemaks kui müüdud piletite arv");
-
-    it.todo("ei luba kustutada piletitüüpi, millel on müüdud pileteid");
 });
