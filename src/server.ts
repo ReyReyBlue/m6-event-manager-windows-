@@ -9,17 +9,13 @@ await pool.query("SELECT 1");
 // ...
 const server = app.listen(env.PORT, (error) => {
     if (error) throw error;
-    
 });
-
-
 
 let isShuttingDown = false;
 
 async function shutdown(_signal: string) {
     if (isShuttingDown) return;
     isShuttingDown = true;
-    
 
     setTimeout(() => process.exit(1), 8000).unref();
 

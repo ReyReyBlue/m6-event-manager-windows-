@@ -1,10 +1,9 @@
-
 async function signIn(provider) {
     try {
         const res = await fetch("/api/auth/sign-in/social", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ provider, callbackURL: "/" }),
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({provider, callbackURL: "/"}),
         });
 
         const data = await res.json();
@@ -18,7 +17,6 @@ async function signIn(provider) {
         }
 
         window.location.href = data.url;
-
     } catch (error) {
         alert("Sign-in failed: " + error.message);
     }

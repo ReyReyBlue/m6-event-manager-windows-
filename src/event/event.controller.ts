@@ -4,7 +4,7 @@ import {StatusCode} from "../shared/http/status-codes.js";
 import {createEventDto} from "./dto/create-event.dto.js";
 import {toEventResponse} from "./dto/event-response.dto.js";
 import type {EventService} from "./event.service.js";
-import { toPublicEventResponse } from "./dto/public-event-response.dto.js";
+import {toPublicEventResponse} from "./dto/public-event-response.dto.js";
 
 export const eventIdParams = z.object({id: z.uuid()});
 
@@ -23,8 +23,8 @@ export class EventController {
     };
 
     findAllPublished: RequestHandler = async (req, res) => {
-    const events = await this.service.findAllPublished();
-    res.json(events.map(toPublicEventResponse));
+        const events = await this.service.findAllPublished();
+        res.json(events.map(toPublicEventResponse));
     };
 
     findPublishedById: RequestHandler = async (req, res) => {
@@ -52,7 +52,7 @@ export class EventController {
         res.status(StatusCode.NO_CONTENT).end();
     };
 
-        publish: RequestHandler = async (req, res) => {
+    publish: RequestHandler = async (req, res) => {
         const {id} = eventIdParams.parse(req.params);
         const event = await this.service.publish(id, req.user!);
         res.json(toEventResponse(event));
