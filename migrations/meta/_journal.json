@@ -29,6 +29,13 @@
       "when": 1797503244191,
       "tag": "20261217102724_create_orders_and_tickets_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797688001589,
+      "tag": "20261219134641_add_stripe_payment_intent_to_orders",
+      "breakpoints": true
     }
   ]
 }

@@ -11,7 +11,7 @@ import {stripe} from "../payment/stripe.js";
 
 const orderRepository = new OrderRepository(db);
 const paymentGateway = new PaymentGateway(stripe);
-const orderService = new OrderService(db, orderRepository, ticketTypeRepository, eventService, paymentGateway);
+export const orderService = new OrderService(db, orderRepository, ticketTypeRepository, eventService, paymentGateway);
 const orderController = new OrderController(orderService);
 
 export const orderRouter = Router();

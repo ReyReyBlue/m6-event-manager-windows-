@@ -19,6 +19,7 @@ export const orderSchema = pgTable(
             .notNull(),
         status: orderStatusEnum().notNull().default("pending"),
         totalCents: integer().notNull(),
+        stripePaymentIntentId: varchar({length: 255}),
         ...timestamps,
     },
     (table) => [check("orders_total_check", sql`${table.totalCents} >= 0`)],
