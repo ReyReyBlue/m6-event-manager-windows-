@@ -10,6 +10,8 @@ const envSchema = z.object({
     GOOGLE_CLIENT_SECRET: z.string().min(1),
     GITHUB_CLIENT_ID: z.string().min(1),
     GITHUB_CLIENT_SECRET: z.string().min(1),
+    FRONTEND_URL: z.url(),
+    STRIPE_SECRET_KEY: z.string().startsWith("sk_"),
 });
 
 const parseEnv = () => {

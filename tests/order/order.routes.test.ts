@@ -1,12 +1,17 @@
 import request from "supertest";
-import {describe, expect, it} from "vitest";
+import {beforeEach, describe, expect, it} from "vitest";
 import app from "../../src/app.js";
 import {pool} from "../../src/db/index.js";
 import {createEventAsOrganizer, createOnSaleEvent, createPublishedEvent, createTicketType} from "../helpers/api.js";
 import {loginAs} from "../helpers/auth.js";
 import {orderBody} from "../helpers/factories.js";
+import {CHECKOUT_URL, mockStripeCheckout} from "../helpers/stripe.js";
 
 describe("/api/orders", () => {
+    beforeEach(() => {
+        mockStripeCheckout();
+    });
+
     it("tagastab 401, kui kasutaja ei ole sisse logitud", async () => {
         const response = await request(app).post("/api/orders").send(orderBody(crypto.randomUUID(), []));
 
@@ -31,13 +36,14 @@ describe("/api/orders", () => {
             );
 
         expect(response.status).toBe(201);
+        expect(response.body.checkoutUrl).toBe(CHECKOUT_URL);
         expect(response.body).toMatchObject({
             eventId: event.id,
-            status: "paid",
+            status: "pending",
             totalCents: 10000,
         });
         expect(response.body.tickets).toHaveLength(3);
-        expect(response.body.tickets.every((ticket: {status: string}) => ticket.status === "active")).toBe(true);
+        expect(response.body.tickets.every((ticket: {status: string}) => ticket.status === "pending")).toBe(true);
 
         const codes = response.body.tickets.map((ticket: {code: string}) => ticket.code);
         expect(new Set(codes).size).toBe(3);
@@ -132,10 +138,10 @@ describe("/api/orders", () => {
         expect(response.body[0]).toMatchObject({
             id: orderA.body.id,
             eventId: event.id,
-            status: "paid",
+            status: "pending",
         });
         expect(response.body[0].tickets).toHaveLength(1);
-        expect(response.body[0].tickets[0].status).toBe("active");
+        expect(response.body[0].tickets[0].status).toBe("pending");
         expect(response.body.some((order: {id: string}) => order.id === orderB.body.id)).toBe(false);
     });
 
@@ -155,5 +161,36 @@ describe("/api/orders", () => {
 
         const statuses = responses.map((response) => response.status).sort();
         expect(statuses).toEqual([201, 409]);
+    });
+
+    it("saadab Stripe'ile tellimuse ID ja õiged hinnad", async () => {
+        const stripeSpy = mockStripeCheckout();
+        const {
+            event,
+            ticketTypes: [ticketType],
+        } = await createOnSaleEvent([{name: "Tavapilet", priceCents: 2500, capacity: 10}]);
+        const attendee = await loginAs("attendee");
+
+        const response = await request(app)
+            .post("/api/orders")
+            .set("Cookie", attendee.cookie)
+            .send(orderBody(event.id, [{ticketTypeId: ticketType.id, quantity: 2}]));
+
+        expect(response.status).toBe(201);
+        expect(stripeSpy).toHaveBeenCalledWith(
+            expect.objectContaining({
+                client_reference_id: response.body.id,
+                line_items: [
+                    {
+                        quantity: 2,
+                        price_data: {
+                            currency: "eur",
+                            unit_amount: 2500,
+                            product_data: {name: "Tavapilet"},
+                        },
+                    },
+                ],
+            }),
+        );
     });
 });

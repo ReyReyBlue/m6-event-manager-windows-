@@ -8,6 +8,8 @@ import {ConflictError, NotFoundError} from "../shared/errors/http.errors.js";
 import type {TicketTypeRepository} from "../ticket-type/ticket-type.repository.js";
 import type {CreateOrderDto} from "./dto/create-order.dto.js";
 import type {OrderRepository} from "./order.repository.js";
+import type {CheckoutItem} from "../payment/payment.gateway.js";
+import {PaymentGateway} from "../payment/payment.gateway.js";
 
 export class OrderService {
     constructor(
@@ -15,30 +17,31 @@ export class OrderService {
         private readonly orderRepository: OrderRepository,
         private readonly ticketTypeRepository: TicketTypeRepository,
         private readonly eventService: EventService,
+        private readonly paymentGateway: PaymentGateway,
     ) {}
 
-    async create(dto: CreateOrderDto, user: AuthUser): Promise<OrderWithTickets> {
+    async create(dto: CreateOrderDto, user: AuthUser): Promise<{order: OrderWithTickets; checkoutUrl: string}> {
         const event = await this.eventService.findPublishedById(dto.eventId);
         this.assertSalesOpen(event);
         const ticketTypes = await this.findTicketTypes(dto);
 
         const order = await this.reserve(dto, user, ticketTypes);
+        const checkoutUrl = await this.startCheckout(order, ticketTypes);
 
-        return this.markPaid(order.id);
-    }
-
-    async markPaid(orderId: string): Promise<OrderWithTickets> {
-        const order = await this.db.transaction((tx) => this.orderRepository.markPaid(orderId, tx));
-
-        if (!order) {
-            throw new ConflictError("Tellimus ei ole enam makse ootel");
-        }
-
-        return order;
+        return {order, checkoutUrl};
     }
 
     async findMine(user: AuthUser): Promise<OrderWithTickets[]> {
         return this.orderRepository.findAllByUserId(user.id);
+    }
+
+    private async startCheckout(order: OrderWithTickets, ticketTypes: Map<string, TicketType>): Promise<string> {
+        const items: CheckoutItem[] = [...ticketTypes.values()].map((ticketType) => {
+            const tickets = order.tickets.filter((ticket) => ticket.ticketTypeId === ticketType.id);
+            return {name: ticketType.name, priceCents: tickets[0]!.priceCents, quantity: tickets.length};
+        });
+
+        return this.paymentGateway.createCheckout(order.id, items);
     }
 
     private async reserve(
