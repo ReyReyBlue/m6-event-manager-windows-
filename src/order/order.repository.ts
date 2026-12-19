@@ -60,12 +60,12 @@ export class OrderRepository {
         }));
     }
 
-    async markPaid(id: string, tx?: Transaction): Promise<OrderWithTickets | undefined> {
+    async markPaid(id: string, stripePaymentIntentId: string, tx?: Transaction): Promise<OrderWithTickets | undefined> {
         const db = tx ?? this.db;
 
         const [order] = await db
             .update(orderSchema)
-            .set({status: "paid"})
+            .set({status: "paid", stripePaymentIntentId})
             .where(and(eq(orderSchema.id, id), eq(orderSchema.status, "pending")))
             .returning();
 

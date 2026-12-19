@@ -6,10 +6,12 @@ import {errorHandler} from "./shared/http/error.middleware.js";
 import {eventRouter, publicEventRouter} from "./event/event.routes.js";
 import {publicTicketTypeRouter, ticketTypeRouter} from "./ticket-type/ticket-type.routes.js";
 import {orderRouter} from "./order/order.routes.js";
+import {paymentRouter} from "./payment/payment.routes.js";
 
 const app = express();
 
 app.all("/api/auth/*splat", toNodeHandler(auth));
+app.use("/api/payments", paymentRouter);
 
 app.use(express.json());
 

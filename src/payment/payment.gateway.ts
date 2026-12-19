@@ -36,4 +36,16 @@ export class PaymentGateway {
 
         return session.url;
     }
+
+    parseWebhookEvent(rawBody: Buffer, signature: string | undefined): Stripe.Event | undefined {
+        if (!signature) {
+            return undefined;
+        }
+
+        try {
+            return this.stripe.webhooks.constructEvent(rawBody, signature, env.STRIPE_WEBHOOK_SECRET);
+        } catch {
+            return undefined;
+        }
+    }
 }

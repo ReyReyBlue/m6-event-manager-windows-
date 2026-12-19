@@ -12,6 +12,7 @@ const envSchema = z.object({
     GITHUB_CLIENT_SECRET: z.string().min(1),
     FRONTEND_URL: z.url(),
     STRIPE_SECRET_KEY: z.string().startsWith("sk_"),
+    STRIPE_WEBHOOK_SECRET: z.string().startsWith("whsec_"),
 });
 
 const parseEnv = () => {

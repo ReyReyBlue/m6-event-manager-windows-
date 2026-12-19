@@ -2,6 +2,8 @@ import request from "supertest";
 import app from "../../src/app.js";
 import {loginAs} from "./auth.js";
 import {eventBody, ticketTypeBody} from "./factories.js";
+import {orderBody} from "./factories.js";
+import {sendStripeWebhook} from "./stripe.js";
 
 export async function createEventAsOrganizer(overrides: Record<string, unknown> = {}) {
     const organizer = await loginAs("organizer");
@@ -45,4 +47,32 @@ export async function createOnSaleEvent(ticketTypes: Record<string, unknown>[] =
     }
 
     return {organizer, event, ticketTypes: createdTicketTypes};
+}
+
+export async function buyPaidTickets(quantity: number, ticketType: Record<string, unknown>) {
+    const {organizer, event, ticketTypes} = await createOnSaleEvent([ticketType]);
+    const createdTicketType = ticketTypes[0];
+    const buyer = await loginAs("attendee");
+
+    const orderResponse = await request(app)
+        .post("/api/orders")
+        .set("Cookie", buyer.cookie)
+        .send(orderBody(event.id, [{ticketTypeId: createdTicketType.id, quantity}]));
+
+    await sendStripeWebhook("checkout.session.completed", {
+        client_reference_id: orderResponse.body.id,
+        payment_status: "paid",
+        payment_intent: "pi_test",
+    });
+
+    const ordersResponse = await request(app).get("/api/orders/me").set("Cookie", buyer.cookie);
+    const order = ordersResponse.body.find((item: {id: string}) => item.id === orderResponse.body.id);
+
+    return {
+        organizer,
+        event,
+        ticketType: createdTicketType,
+        buyer,
+        tickets: order.tickets,
+    };
 }

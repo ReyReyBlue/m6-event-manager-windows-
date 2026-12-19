@@ -71,7 +71,11 @@ async function createOrder(userId: string, eventId: string, items: SeedItem[], s
 
     const totalCents = tickets.reduce((sum, ticket) => sum + ticket.priceCents, 0);
 
-    const [order] = await db.insert(orderSchema).values({userId, eventId, status, totalCents}).returning();
+    const stripePaymentIntentId = status === "paid" ? `pi_seed_${crypto.randomUUID()}` : null;
+    const [order] = await db
+        .insert(orderSchema)
+        .values({userId, eventId, status, totalCents, stripePaymentIntentId})
+        .returning();
     if (!order) throw new UnexpectedError("Tellimust ei loodud");
 
     await db.insert(ticketSchema).values(tickets.map((ticket) => ({...ticket, orderId: order.id})));

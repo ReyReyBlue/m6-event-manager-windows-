@@ -35,6 +35,10 @@ export class OrderService {
         return this.orderRepository.findAllByUserId(user.id);
     }
 
+    async markPaid(orderId: string, stripePaymentIntentId: string): Promise<void> {
+        await this.db.transaction((tx) => this.orderRepository.markPaid(orderId, stripePaymentIntentId, tx));
+    }
+
     private async startCheckout(order: OrderWithTickets, ticketTypes: Map<string, TicketType>): Promise<string> {
         const items: CheckoutItem[] = [...ticketTypes.values()].map((ticketType) => {
             const tickets = order.tickets.filter((ticket) => ticket.ticketTypeId === ticketType.id);
