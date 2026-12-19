@@ -1,12 +1,17 @@
 import request from "supertest";
-import {describe, expect, it} from "vitest";
+import {beforeEach, describe, expect, it} from "vitest";
 import app from "../../src/app.js";
-import {createEventAsOrganizer, createOnSaleEvent,  createPublishedEvent, createTicketType} from "../helpers/api.js";
+import {createEventAsOrganizer, createOnSaleEvent, createPublishedEvent, createTicketType} from "../helpers/api.js";
 import {loginAs} from "../helpers/auth.js";
 import {eventBody, orderBody} from "../helpers/factories.js";
 import {pool} from "../../src/db/index.js";
+import {mockStripeCheckout} from "../helpers/stripe.js";
 
 describe("/api/events/:eventId/ticket-types", () => {
+    beforeEach(() => {
+        mockStripeCheckout();
+    });
+
     it("ei luba muuta piletitüübi kogust väiksemaks kui müüdud piletite arv", async () => {
         const {organizer, event, ticketTypes} = await createOnSaleEvent([
             {name: "Tavapilet", priceCents: 2500, capacity: 10},

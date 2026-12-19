@@ -6,9 +6,12 @@ import {ticketTypeRepository} from "../ticket-type/ticket-type.routes.js";
 import {OrderController} from "./order.controller.js";
 import {OrderRepository} from "./order.repository.js";
 import {OrderService} from "./order.service.js";
+import {PaymentGateway} from "../payment/payment.gateway.js";
+import {stripe} from "../payment/stripe.js";
 
 const orderRepository = new OrderRepository(db);
-const orderService = new OrderService(db, orderRepository, ticketTypeRepository, eventService);
+const paymentGateway = new PaymentGateway(stripe);
+const orderService = new OrderService(db, orderRepository, ticketTypeRepository, eventService, paymentGateway);
 const orderController = new OrderController(orderService);
 
 export const orderRouter = Router();
