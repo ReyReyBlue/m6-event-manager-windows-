@@ -37,6 +37,10 @@ export class PaymentGateway {
         return session.url;
     }
 
+    async refund(paymentIntentId: string, amountCents: number, idempotencyKey: string): Promise<void> {
+        await this.stripe.refunds.create({payment_intent: paymentIntentId, amount: amountCents}, {idempotencyKey});
+    }
+
     parseWebhookEvent(rawBody: Buffer, signature: string | undefined): Stripe.Event | undefined {
         if (!signature) {
             return undefined;

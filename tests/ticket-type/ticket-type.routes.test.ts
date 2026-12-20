@@ -1,11 +1,17 @@
 import request from "supertest";
 import {beforeEach, describe, expect, it} from "vitest";
 import app from "../../src/app.js";
-import {createEventAsOrganizer, createOnSaleEvent, createPublishedEvent, createTicketType} from "../helpers/api.js";
+import {
+    buyPaidTickets,
+    createEventAsOrganizer,
+    createOnSaleEvent,
+    createPublishedEvent,
+    createTicketType,
+} from "../helpers/api.js";
 import {loginAs} from "../helpers/auth.js";
 import {eventBody, orderBody} from "../helpers/factories.js";
 import {pool} from "../../src/db/index.js";
-import {mockStripeCheckout} from "../helpers/stripe.js";
+import {mockStripeCheckout, mockStripeRefund} from "../helpers/stripe.js";
 
 describe("/api/events/:eventId/ticket-types", () => {
     beforeEach(() => {
@@ -51,6 +57,27 @@ describe("/api/events/:eventId/ticket-types", () => {
             .set("Cookie", organizer.cookie);
 
         expect(response.status).toBe(409);
+    });
+
+    it("ei luba kustutada piletitüüpi, millel on tühistatud pileteid", async () => {
+        const {organizer, event, ticketType, buyer, tickets} = await buyPaidTickets(1, {
+            name: "Tavapilet",
+            priceCents: 2500,
+            capacity: 10,
+        });
+        mockStripeRefund();
+
+        const cancelResponse = await request(app)
+            .post(`/api/tickets/${tickets[0].id}/cancel`)
+            .set("Cookie", buyer.cookie);
+
+        expect(cancelResponse.status).toBe(200);
+
+        const deleteResponse = await request(app)
+            .delete(`/api/events/${event.id}/ticket-types/${ticketType.id}`)
+            .set("Cookie", organizer.cookie);
+
+        expect(deleteResponse.status).toBe(409);
     });
 
     it("tagastab 403, kui attendee proovib piletitüüpi luua", async () => {

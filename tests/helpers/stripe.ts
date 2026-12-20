@@ -13,6 +13,12 @@ export function mockStripeCheckout() {
         .mockResolvedValue({url: CHECKOUT_URL} as unknown as Stripe.Response<Stripe.Checkout.Session>);
 }
 
+export function mockStripeRefund() {
+    return vi
+        .spyOn(stripe.refunds, "create")
+        .mockResolvedValue({id: "re_test"} as unknown as Stripe.Response<Stripe.Refund>);
+}
+
 export function sendStripeWebhook(
     type: string,
     session: {client_reference_id: string; payment_status?: string; payment_intent?: string},
