@@ -1,5 +1,5 @@
 import {sql} from "drizzle-orm";
-import {check, integer, pgEnum, pgTable, uuid, varchar} from "drizzle-orm/pg-core";
+import {check, integer, pgEnum, pgTable, uniqueIndex, uuid, varchar} from "drizzle-orm/pg-core";
 import {timestamps} from "../columns.helpers.js";
 import {user} from "./auth.js";
 import {eventSchema} from "./event.schema.js";
@@ -22,7 +22,12 @@ export const orderSchema = pgTable(
         stripePaymentIntentId: varchar({length: 255}),
         ...timestamps,
     },
-    (table) => [check("orders_total_check", sql`${table.totalCents} >= 0`)],
+    (table) => [
+        check("orders_total_check", sql`${table.totalCents} >= 0`),
+        uniqueIndex("orders_one_pending_per_user_event")
+            .on(table.userId, table.eventId)
+            .where(sql`${table.status} = 'pending'`),
+    ],
 );
 
 export const ticketStatusEnum = pgEnum("ticket_status", ["pending", "active", "cancelled", "used"]);

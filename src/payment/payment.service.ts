@@ -26,12 +26,21 @@ export class PaymentService {
             case "checkout.session.async_payment_succeeded":
                 await this.markPaid(event.data.object);
                 break;
+            case "checkout.session.expired":
+            case "checkout.session.async_payment_failed":
+                await this.expire(event.data.object.client_reference_id);
+                break;
         }
     }
 
     private async markPaid(session: Stripe.Checkout.Session): Promise<void> {
         if (session.client_reference_id && typeof session.payment_intent === "string") {
             await this.orderService.markPaid(session.client_reference_id, session.payment_intent);
+        }
+    }
+    private async expire(orderId: string | null): Promise<void> {
+        if (orderId) {
+            await this.orderService.expire(orderId);
         }
     }
 }

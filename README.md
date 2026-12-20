@@ -69,6 +69,8 @@ Kui lisad käsule e-posti aadressi (`npm run seed -- [email]`), muudetakse vasta
 
 #26: npm run format:check
 
+#27: stripe listen --events checkout.session.completed,checkout.session.expired,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed --forward-to localhost:3000/api/payments/webhook
+
 ---
 
 ## Automaattestid
