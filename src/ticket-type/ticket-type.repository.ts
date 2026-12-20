@@ -44,6 +44,14 @@ export class TicketTypeRepository {
         return ticketType;
     }
 
+    async release(eventId: string, id: string, quantity: number, tx?: Transaction): Promise<void> {
+        const db = tx ?? this.db;
+        await db
+            .update(ticketTypeSchema)
+            .set({sold: sql`${ticketTypeSchema.sold} - ${quantity}`})
+            .where(and(eq(ticketTypeSchema.id, id), eq(ticketTypeSchema.eventId, eventId)));
+    }
+
     async update(id: string, ticketType: Partial<CreateTicketType>): Promise<TicketType | undefined> {
         const [updated] = await this.db
             .update(ticketTypeSchema)

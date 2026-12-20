@@ -193,4 +193,64 @@ describe("/api/orders", () => {
             }),
         );
     });
+
+    it("vabastab broneeringu, kui Stripe'i Checkout Session'i loomine ebaõnnestub", async () => {
+        const {
+            event,
+            ticketTypes: [ticketType],
+        } = await createOnSaleEvent([{name: "Tavapilet", priceCents: 2500, capacity: 10}]);
+        const attendee = await loginAs("attendee");
+
+        mockStripeCheckout().mockRejectedValue(new Error("Stripe maas"));
+
+        const response = await request(app)
+            .post("/api/orders")
+            .set("Cookie", attendee.cookie)
+            .send(orderBody(event.id, [{ticketTypeId: ticketType.id, quantity: 2}]));
+
+        expect(response.status).toBe(500);
+
+        const result = await pool.query("SELECT sold FROM ticket_types WHERE id = $1", [ticketType.id]);
+        expect(result.rows[0].sold).toBe(0);
+    });
+
+    it("tagastab 409, kui kasutajal on samale üritusele juba makse ootel tellimus", async () => {
+        const {
+            event,
+            ticketTypes: [ticketType],
+        } = await createOnSaleEvent([{name: "Tavapilet", priceCents: 2500, capacity: 10}]);
+        const attendee = await loginAs("attendee");
+        const body = orderBody(event.id, [{ticketTypeId: ticketType.id, quantity: 1}]);
+
+        const firstResponse = await request(app).post("/api/orders").set("Cookie", attendee.cookie).send(body);
+
+        const secondResponse = await request(app).post("/api/orders").set("Cookie", attendee.cookie).send(body);
+
+        expect(firstResponse.status).toBe(201);
+        expect(secondResponse.status).toBe(409);
+
+        const result = await pool.query("SELECT sold FROM ticket_types WHERE id = $1", [ticketType.id]);
+        expect(result.rows[0].sold).toBe(1);
+    });
+
+    it("lubab sama kasutaja sama ürituse kohta ainult ühe samaaegse ootel tellimuse", async () => {
+        const {
+            event,
+            ticketTypes: [ticketType],
+        } = await createOnSaleEvent([{name: "Tavapilet", priceCents: 2500, capacity: 10}]);
+        const attendee = await loginAs("attendee");
+        const body = orderBody(event.id, [{ticketTypeId: ticketType.id, quantity: 1}]);
+
+        const responses = await Promise.all([
+            request(app).post("/api/orders").set("Cookie", attendee.cookie).send(body),
+            request(app).post("/api/orders").set("Cookie", attendee.cookie).send(body),
+        ]);
+
+        const statuses = responses.map((response) => response.status).sort();
+
+        expect(statuses).toEqual([201, 409]);
+
+        const result = await pool.query("SELECT sold FROM ticket_types WHERE id = $1", [ticketType.id]);
+        expect(result.rows[0].sold).toBe(1);
+    });
 });

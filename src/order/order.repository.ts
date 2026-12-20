@@ -4,6 +4,7 @@ import {
     type CreateOrder,
     type CreateTicket,
     type OrderWithTickets,
+    type Ticket,
     orderSchema,
     ticketSchema,
 } from "../db/schema/order.schema.js";
@@ -61,11 +62,24 @@ export class OrderRepository {
     }
 
     async markPaid(id: string, stripePaymentIntentId: string, tx?: Transaction): Promise<OrderWithTickets | undefined> {
+        return this.finishPending(id, {status: "paid", stripePaymentIntentId}, "active", tx);
+    }
+
+    async markExpired(id: string, tx?: Transaction): Promise<OrderWithTickets | undefined> {
+        return this.finishPending(id, {status: "expired"}, "cancelled", tx);
+    }
+
+    private async finishPending(
+        id: string,
+        changes: Pick<CreateOrder, "status" | "stripePaymentIntentId">,
+        ticketStatus: Ticket["status"],
+        tx?: Transaction,
+    ): Promise<OrderWithTickets | undefined> {
         const db = tx ?? this.db;
 
         const [order] = await db
             .update(orderSchema)
-            .set({status: "paid", stripePaymentIntentId})
+            .set(changes)
             .where(and(eq(orderSchema.id, id), eq(orderSchema.status, "pending")))
             .returning();
 
@@ -75,10 +89,25 @@ export class OrderRepository {
 
         const tickets = await db
             .update(ticketSchema)
-            .set({status: "active"})
+            .set({status: ticketStatus})
             .where(eq(ticketSchema.orderId, id))
             .returning();
 
         return {...order, tickets};
+    }
+
+    async hasPending(userId: string, eventId: string): Promise<boolean> {
+        const [order] = await this.db
+            .select({id: orderSchema.id})
+            .from(orderSchema)
+            .where(
+                and(
+                    eq(orderSchema.userId, userId),
+                    eq(orderSchema.eventId, eventId),
+                    eq(orderSchema.status, "pending"),
+                ),
+            )
+            .limit(1);
+        return order !== undefined;
     }
 }

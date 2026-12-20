@@ -17,6 +17,11 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
         return;
     }
 
+    if (err.cause?.code === "23505") {
+        res.status(StatusCode.CONFLICT).json({error: "Konflikt andmete praeguse olekuga"});
+        return;
+    }
+
     if (err instanceof HttpError) {
         res.status(err.statusCode).json({error: err.message});
         return;

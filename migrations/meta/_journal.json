@@ -36,6 +36,13 @@
       "when": 1797688001589,
       "tag": "20261219134641_add_stripe_payment_intent_to_orders",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797767964767,
+      "tag": "20261220115924_one_pending_order_per_user_event",
+      "breakpoints": true
     }
   ]
 }

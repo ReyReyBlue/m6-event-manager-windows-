@@ -113,7 +113,7 @@ describe("/api/payments/webhook", () => {
     it("vastab 200, kui saabub muu sündmus, ega muuda tellimust", async () => {
         const {orderId} = await createPendingOrder();
 
-        const response = await sendStripeWebhook("checkout.session.expired", {
+        const response = await sendStripeWebhook("payment_intent.created", {
             client_reference_id: orderId,
             payment_status: "paid",
             payment_intent: "pi_test",
@@ -124,5 +124,110 @@ describe("/api/payments/webhook", () => {
 
         const result = await pool.query("SELECT status FROM orders WHERE id = $1", [orderId]);
         expect(result.rows[0].status).toBe("pending");
+    });
+
+    it("aegunud tellimus tühistab piletid ja vabastab broneeritud kohad", async () => {
+        const {event, ticketTypes} = await createOnSaleEvent([{name: "Tavapilet", priceCents: 2500, capacity: 10}]);
+        const buyer = await loginAs("attendee");
+
+        const orderResponse = await request(app)
+            .post("/api/orders")
+            .set("Cookie", buyer.cookie)
+            .send(orderBody(event.id, [{ticketTypeId: ticketTypes[0].id, quantity: 2}]));
+
+        const orderId = orderResponse.body.id;
+
+        const response = await sendStripeWebhook("checkout.session.expired", {
+            client_reference_id: orderId,
+        });
+
+        expect(response.status).toBe(200);
+
+        const result = await pool.query(
+            `SELECT orders.status AS order_status, tickets.status AS ticket_status,
+                    ticket_types.sold
+            FROM orders
+            JOIN tickets ON tickets.order_id = orders.id
+            JOIN ticket_types ON ticket_types.id = tickets.ticket_type_id
+            WHERE orders.id = $1`,
+            [orderId],
+        );
+
+        expect(result.rows).toHaveLength(2);
+        expect(result.rows.every((row) => row.order_status === "expired")).toBe(true);
+        expect(result.rows.every((row) => row.ticket_status === "cancelled")).toBe(true);
+        expect(result.rows.every((row) => row.sold === 0)).toBe(true);
+    });
+
+    it("korduv aegumissündmus ei vabasta broneeringut teist korda", async () => {
+        const {event, ticketTypes} = await createOnSaleEvent([{name: "Tavapilet", priceCents: 2500, capacity: 10}]);
+        const buyer = await loginAs("attendee");
+
+        const orderResponse = await request(app)
+            .post("/api/orders")
+            .set("Cookie", buyer.cookie)
+            .send(orderBody(event.id, [{ticketTypeId: ticketTypes[0].id, quantity: 2}]));
+
+        const orderId = orderResponse.body.id;
+        const session = {client_reference_id: orderId};
+
+        const firstResponse = await sendStripeWebhook("checkout.session.expired", session);
+        const secondResponse = await sendStripeWebhook("checkout.session.expired", session);
+
+        expect(firstResponse.status).toBe(200);
+        expect(secondResponse.status).toBe(200);
+
+        const result = await pool.query(
+            `SELECT orders.status AS order_status, ticket_types.sold
+            FROM orders
+            JOIN ticket_types ON ticket_types.event_id = orders.event_id
+            WHERE orders.id = $1 AND ticket_types.id = $2`,
+            [orderId, ticketTypes[0].id],
+        );
+
+        expect(result.rows).toHaveLength(1);
+        expect(result.rows[0]).toMatchObject({
+            order_status: "expired",
+            sold: 0,
+        });
+    });
+
+    it("ei aegusta juba makstud tellimust ega vabasta selle pileteid", async () => {
+        const {event, ticketTypes} = await createOnSaleEvent([{name: "Tavapilet", priceCents: 2500, capacity: 10}]);
+        const buyer = await loginAs("attendee");
+
+        const orderResponse = await request(app)
+            .post("/api/orders")
+            .set("Cookie", buyer.cookie)
+            .send(orderBody(event.id, [{ticketTypeId: ticketTypes[0].id, quantity: 2}]));
+
+        const orderId = orderResponse.body.id;
+
+        await sendStripeWebhook("checkout.session.completed", {
+            client_reference_id: orderId,
+            payment_status: "paid",
+            payment_intent: "pi_test",
+        });
+
+        const response = await sendStripeWebhook("checkout.session.expired", {
+            client_reference_id: orderId,
+        });
+
+        expect(response.status).toBe(200);
+
+        const result = await pool.query(
+            `SELECT orders.status AS order_status, tickets.status AS ticket_status,
+                    ticket_types.sold
+            FROM orders
+            JOIN tickets ON tickets.order_id = orders.id
+            JOIN ticket_types ON ticket_types.id = tickets.ticket_type_id
+            WHERE orders.id = $1`,
+            [orderId],
+        );
+
+        expect(result.rows).toHaveLength(2);
+        expect(result.rows.every((row) => row.order_status === "paid")).toBe(true);
+        expect(result.rows.every((row) => row.ticket_status === "active")).toBe(true);
+        expect(result.rows.every((row) => row.sold === 2)).toBe(true);
     });
 });

@@ -23,6 +23,11 @@ export class OrderService {
     async create(dto: CreateOrderDto, user: AuthUser): Promise<{order: OrderWithTickets; checkoutUrl: string}> {
         const event = await this.eventService.findPublishedById(dto.eventId);
         this.assertSalesOpen(event);
+
+        if (await this.orderRepository.hasPending(user.id, dto.eventId)) {
+            throw new ConflictError("Sul on selle ürituse kohta juba makse ootel tellimus");
+        }
+
         const ticketTypes = await this.findTicketTypes(dto);
 
         const order = await this.reserve(dto, user, ticketTypes);
@@ -39,13 +44,37 @@ export class OrderService {
         await this.db.transaction((tx) => this.orderRepository.markPaid(orderId, stripePaymentIntentId, tx));
     }
 
+    async expire(orderId: string): Promise<void> {
+        await this.db.transaction(async (tx) => {
+            const order = await this.orderRepository.markExpired(orderId, tx);
+
+            if (!order) {
+                return;
+            }
+
+            const quantities = new Map<string, number>();
+            for (const ticket of order.tickets) {
+                quantities.set(ticket.ticketTypeId, (quantities.get(ticket.ticketTypeId) ?? 0) + 1);
+            }
+
+            for (const ticketTypeId of [...quantities.keys()].sort()) {
+                await this.ticketTypeRepository.release(order.eventId, ticketTypeId, quantities.get(ticketTypeId)!, tx);
+            }
+        });
+    }
+
     private async startCheckout(order: OrderWithTickets, ticketTypes: Map<string, TicketType>): Promise<string> {
         const items: CheckoutItem[] = [...ticketTypes.values()].map((ticketType) => {
             const tickets = order.tickets.filter((ticket) => ticket.ticketTypeId === ticketType.id);
             return {name: ticketType.name, priceCents: tickets[0]!.priceCents, quantity: tickets.length};
         });
 
-        return this.paymentGateway.createCheckout(order.id, items);
+        try {
+            return await this.paymentGateway.createCheckout(order.id, items);
+        } catch (error) {
+            await this.expire(order.id);
+            throw error;
+        }
     }
 
     private async reserve(
