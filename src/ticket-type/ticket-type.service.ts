@@ -46,10 +46,10 @@ export class TicketTypeService {
 
     async delete(eventId: string, id: string, user: AuthUser): Promise<void> {
         await this.findEditableEvent(eventId, user);
-        const existing = await this.findById(eventId, id);
+        await this.findById(eventId, id);
 
-        if (existing.sold > 0) {
-            throw new ConflictError("Piletitüüpi, millel on müüdud pileteid, ei saa kustutada");
+        if (await this.repository.hasTickets(id)) {
+            throw new ConflictError("Piletitüüpi, millel on pileteid, ei saa kustutada");
         }
 
         await this.repository.delete(id);

@@ -2,6 +2,7 @@ import {and, eq, sql} from "drizzle-orm";
 import type {Database, Transaction} from "../db/index.js";
 import {type CreateTicketType, type TicketType, ticketTypeSchema} from "../db/schema/ticket-type.schema.js";
 import {UnexpectedError} from "../shared/errors/unexpected.error.js";
+import {ticketSchema} from "../db/schema/order.schema.js";
 
 export class TicketTypeRepository {
     constructor(private readonly db: Database) {}
@@ -59,6 +60,15 @@ export class TicketTypeRepository {
             .where(eq(ticketTypeSchema.id, id))
             .returning();
         return updated;
+    }
+
+    async hasTickets(id: string): Promise<boolean> {
+        const [ticket] = await this.db
+            .select({id: ticketSchema.id})
+            .from(ticketSchema)
+            .where(eq(ticketSchema.ticketTypeId, id))
+            .limit(1);
+        return ticket !== undefined;
     }
 
     async delete(id: string): Promise<void> {
