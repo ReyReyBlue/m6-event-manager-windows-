@@ -1,6 +1,6 @@
 import type {AuthUser} from "../auth/express.js";
 import type {Database} from "../db/index.js";
-import type {Ticket} from "../db/schema/order.schema.js";
+import type {JobQueue} from "../jobs/job.queue.js";
 import type {PaymentGateway} from "../payment/payment.gateway.js";
 import {ConflictError, NotFoundError} from "../shared/errors/http.errors.js";
 import {UnexpectedError} from "../shared/errors/unexpected.error.js";
@@ -13,9 +13,10 @@ export class TicketService {
         private readonly ticketRepository: TicketRepository,
         private readonly ticketTypeRepository: TicketTypeRepository,
         private readonly paymentGateway: PaymentGateway,
+        private readonly jobQueue: JobQueue,
     ) {}
 
-    async cancel(id: string, user: AuthUser): Promise<Ticket> {
+    async cancel(id: string, user: AuthUser): Promise<void> {
         const ticket = await this.findOwnedById(id, user);
 
         if (ticket.status !== "active") {
@@ -26,27 +27,29 @@ export class TicketService {
             throw new ConflictError("Üritus on juba alanud, piletit ei saa tühistada");
         }
 
+        await this.jobQueue.refundTicket(ticket.id);
+    }
+
+    async refund(ticketId: string): Promise<void> {
+        const ticket = await this.ticketRepository.findById(ticketId);
+
+        if (!ticket || ticket.status !== "active") {
+            return;
+        }
+
         if (!ticket.stripePaymentIntentId) {
             throw new UnexpectedError("Makstud tellimusel puudub Stripe'i makse id");
         }
 
         await this.paymentGateway.refund(ticket.stripePaymentIntentId, ticket.priceCents, `refund-${ticket.id}`);
 
-        const cancelled = await this.db.transaction(async (tx) => {
+        await this.db.transaction(async (tx) => {
             const cancelled = await this.ticketRepository.cancel(ticket.id, tx);
 
             if (cancelled) {
                 await this.ticketTypeRepository.release(ticket.eventId, ticket.ticketTypeId, 1, tx);
             }
-
-            return cancelled;
         });
-
-        if (!cancelled) {
-            throw new ConflictError("Pilet on juba tühistatud");
-        }
-
-        return cancelled;
     }
 
     private async findOwnedById(id: string, user: AuthUser): Promise<TicketDetails> {
