@@ -4,6 +4,8 @@ import type {EventRepository} from "../../src/event/event.repository.js";
 import {EventService} from "../../src/event/event.service.js";
 import {ConflictError, ForbiddenError, NotFoundError} from "../../src/shared/errors/http.errors.js";
 import {buildEvent, buildUser, eventBody} from "../helpers/factories.js";
+import type {JobQueue} from "../../src/jobs/job.queue.js";
+import type {Database} from "../../src/db/index.js";
 
 function createService() {
     const repository = {
@@ -15,16 +17,54 @@ function createService() {
         update: vi.fn(),
         delete: vi.fn(),
     };
-    const service = new EventService(repository as unknown as EventRepository);
-    return {service, repository};
+
+    const db = {
+        transaction: vi.fn(async (callback: (tx: any) => Promise<any>) => callback("tx")),
+    };
+
+    const jobQueue = {
+        eventCancelled: vi.fn(),
+    };
+
+    const service = new EventService(
+        repository as unknown as EventRepository,
+        db as unknown as Database,
+        jobQueue as unknown as JobQueue,
+    );
+
+    return {service, repository, db, jobQueue};
 }
 
 describe("EventService", () => {
     let service: EventService;
     let repository: ReturnType<typeof createService>["repository"];
+    let jobQueue: ReturnType<typeof createService>["jobQueue"];
+
+    it("publish muudab mustandi avaldatuks", async () => {
+        const owner = buildUser("organizer");
+        const event = buildEvent({organizerId: owner.id, status: "draft"});
+
+        repository.findById.mockResolvedValue(event);
+
+        await service.publish(event.id, owner);
+
+        expect(repository.update).toHaveBeenCalledWith(event.id, {status: "published"}, undefined);
+    });
+
+    it("cancel muudab ürituse tühistatuks ja lisab töö samas tehingus", async () => {
+        const owner = buildUser("organizer");
+        const event = buildEvent({organizerId: owner.id, status: "published"});
+
+        repository.findById.mockResolvedValue(event);
+
+        await service.cancel(event.id, owner);
+
+        expect(repository.update).toHaveBeenCalledWith(event.id, {status: "cancelled"}, "tx");
+        expect(jobQueue.eventCancelled).toHaveBeenCalledWith(event.id, "tx");
+    });
 
     beforeEach(() => {
-        ({service, repository} = createService());
+        ({service, repository, jobQueue} = createService());
         repository.update.mockResolvedValue(buildEvent());
     });
 

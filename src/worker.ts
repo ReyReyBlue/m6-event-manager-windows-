@@ -1,7 +1,7 @@
 import type {Job} from "pg-boss";
 import {pool} from "./db/index.js";
 import {boss, startBoss} from "./jobs/boss.js";
-import {QUEUES, type RefundTicketJob} from "./jobs/queues.js";
+import {QUEUES, type EventCancelledJob, type RefundTicketJob} from "./jobs/queues.js";
 import {ticketService} from "./ticket/ticket.routes.js";
 
 await startBoss();
@@ -9,6 +9,12 @@ await startBoss();
 await boss.work<RefundTicketJob>(QUEUES.refundTicket, async (jobs: Job<RefundTicketJob>[]) => {
     for (const job of jobs) {
         await ticketService.refund(job.data.ticketId);
+    }
+});
+
+await boss.work<EventCancelledJob>(QUEUES.eventCancelled, async (jobs) => {
+    for (const job of jobs) {
+        await ticketService.refundAllForEvent(job.data.eventId);
     }
 });
 

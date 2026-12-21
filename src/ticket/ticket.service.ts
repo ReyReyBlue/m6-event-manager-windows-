@@ -52,6 +52,14 @@ export class TicketService {
         });
     }
 
+    async refundAllForEvent(eventId: string): Promise<void> {
+        const ticketIds = await this.ticketRepository.findActiveIdsByEventId(eventId);
+
+        for (const ticketId of ticketIds) {
+            await this.jobQueue.refundTicket(ticketId);
+        }
+    }
+
     private async findOwnedById(id: string, user: AuthUser): Promise<TicketDetails> {
         const ticket = await this.ticketRepository.findById(id);
 
