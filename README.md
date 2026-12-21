@@ -73,6 +73,15 @@ Kui lisad käsule e-posti aadressi (`npm run seed -- [email]`), muudetakse vasta
 
 ---
 
+## Taustatöötaja
+
+Piletite tühistamise ja Stripe'i tagasimaksete töötlemiseks peab töötama eraldi taustatöötaja.
+
+Käivita eraldi terminalis:
+
+````bash
+npm run worker
+
 ## Automaattestid
 
 Testide käivitamiseks on vaja eraldi PostgreSQL-i testandmebaasi. See töötab pordil `5433` ning kasutab andmebaasi `app_test`. Testid ei kasuta arendusandmebaasi.
@@ -81,7 +90,7 @@ Testide käivitamiseks on vaja eraldi PostgreSQL-i testandmebaasi. See töötab 
 
 ```bash
 docker compose up -d postgres-test
-```
+````
 
 **Kõigi testide käivitamine:**
 

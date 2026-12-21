@@ -12,6 +12,7 @@ import {loginAs} from "../helpers/auth.js";
 import {eventBody, orderBody} from "../helpers/factories.js";
 import {pool} from "../../src/db/index.js";
 import {mockStripeCheckout, mockStripeRefund} from "../helpers/stripe.js";
+import {ticketService} from "../../src/ticket/ticket.routes.js";
 
 describe("/api/events/:eventId/ticket-types", () => {
     beforeEach(() => {
@@ -71,7 +72,9 @@ describe("/api/events/:eventId/ticket-types", () => {
             .post(`/api/tickets/${tickets[0].id}/cancel`)
             .set("Cookie", buyer.cookie);
 
-        expect(cancelResponse.status).toBe(200);
+        expect(cancelResponse.status).toBe(202);
+
+        await ticketService.refund(tickets[0].id);
 
         const deleteResponse = await request(app)
             .delete(`/api/events/${event.id}/ticket-types/${ticketType.id}`)

@@ -7,9 +7,17 @@ import {ticketTypeRepository} from "../ticket-type/ticket-type.routes.js";
 import {db} from "../db/index.js";
 import {TicketService} from "./ticket.service.js";
 import {TicketRepository} from "./ticket.repository.js";
+import {JobQueue} from "../jobs/job.queue.js";
+import {boss} from "../jobs/boss.js";
 
 const ticketRepository = new TicketRepository(db);
-const ticketService = new TicketService(db, ticketRepository, ticketTypeRepository, new PaymentGateway(stripe));
+export const ticketService = new TicketService(
+    db,
+    ticketRepository,
+    ticketTypeRepository,
+    new PaymentGateway(stripe),
+    new JobQueue(boss),
+);
 const ticketController = new TicketController(ticketService);
 
 export const ticketRouter = Router();

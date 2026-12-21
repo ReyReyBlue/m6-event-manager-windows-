@@ -5,6 +5,9 @@ import {buyPaidTickets} from "../helpers/api.js";
 import {loginAs} from "../helpers/auth.js";
 import {pool} from "../../src/db/index.js";
 import {mockStripeCheckout, mockStripeRefund} from "../helpers/stripe.js";
+import type {RefundTicketJob} from "../../src/jobs/queues.js";
+import {queuedJobs} from "../helpers/jobs.js";
+import {ticketService} from "../../src/ticket/ticket.routes.js";
 
 describe("/api/tickets/:id/cancel", () => {
     beforeEach(() => {
@@ -30,26 +33,25 @@ describe("/api/tickets/:id/cancel", () => {
         expect(response.status).toBe(400);
     });
 
-    it("tühistab ostja pileti ja tagastab raha Stripe'i kaudu", async () => {
+    it("lisab ostja pileti tühistamise järjekorda ja tagastab 202", async () => {
         const {buyer, ticketType, tickets} = await buyPaidTickets(1, {
             name: "Tavapilet",
             priceCents: 2500,
             capacity: 10,
         });
-        const stripeSpy = mockStripeRefund();
 
         const response = await request(app).post(`/api/tickets/${tickets[0].id}/cancel`).set("Cookie", buyer.cookie);
 
-        expect(response.status).toBe(200);
-        expect(response.body.status).toBe("cancelled");
+        expect(response.status).toBe(202);
 
-        expect(stripeSpy).toHaveBeenCalledWith(
-            {payment_intent: "pi_test", amount: 2500},
-            {idempotencyKey: `refund-${tickets[0].id}`},
-        );
+        const jobs = await queuedJobs<RefundTicketJob>("refund-ticket");
+        expect(jobs).toContainEqual({ticketId: tickets[0].id});
+
+        const ticketResult = await pool.query("SELECT status FROM tickets WHERE id = $1", [tickets[0].id]);
+        expect(ticketResult.rows[0].status).toBe("active");
 
         const result = await pool.query("SELECT sold FROM ticket_types WHERE id = $1", [ticketType.id]);
-        expect(result.rows[0].sold).toBe(0);
+        expect(result.rows[0].sold).toBe(1);
     });
 
     it("tagastab 404, kui kasutaja proovib tühistada teise kasutaja piletit", async () => {
@@ -74,12 +76,13 @@ describe("/api/tickets/:id/cancel", () => {
             capacity: 10,
         });
         const admin = await loginAs("admin");
-        mockStripeRefund();
 
         const response = await request(app).post(`/api/tickets/${tickets[0].id}/cancel`).set("Cookie", admin.cookie);
 
-        expect(response.status).toBe(200);
-        expect(response.body.status).toBe("cancelled");
+        expect(response.status).toBe(202);
+
+        const jobs = await queuedJobs<RefundTicketJob>("refund-ticket");
+        expect(jobs).toContainEqual({ticketId: tickets[0].id});
     });
 
     it("tagastab 409, kui pilet on juba tühistatud", async () => {
@@ -88,18 +91,15 @@ describe("/api/tickets/:id/cancel", () => {
             priceCents: 2500,
             capacity: 10,
         });
-        mockStripeRefund();
 
-        const firstResponse = await request(app)
-            .post(`/api/tickets/${tickets[0].id}/cancel`)
-            .set("Cookie", buyer.cookie);
+        await pool.query("UPDATE tickets SET status = 'cancelled' WHERE id = $1", [tickets[0].id]);
 
-        const secondResponse = await request(app)
-            .post(`/api/tickets/${tickets[0].id}/cancel`)
-            .set("Cookie", buyer.cookie);
+        const stripeSpy = mockStripeRefund();
 
-        expect(firstResponse.status).toBe(200);
-        expect(secondResponse.status).toBe(409);
+        const response = await request(app).post(`/api/tickets/${tickets[0].id}/cancel`).set("Cookie", buyer.cookie);
+
+        expect(response.status).toBe(409);
+        expect(stripeSpy).not.toHaveBeenCalled();
     });
 
     it("tagastab 409, kui üritus on juba alanud", async () => {
@@ -123,11 +123,15 @@ describe("/api/tickets/:id/cancel", () => {
             capacity: 10,
         });
 
-        mockStripeRefund().mockRejectedValue(new Error("Stripe maas"));
+        const stripeSpy = mockStripeRefund().mockRejectedValue(new Error("Stripe maas"));
 
         const response = await request(app).post(`/api/tickets/${tickets[0].id}/cancel`).set("Cookie", buyer.cookie);
 
-        expect(response.status).toBe(500);
+        expect(response.status).toBe(202);
+
+        await expect(ticketService.refund(tickets[0].id)).rejects.toThrow("Stripe maas");
+
+        expect(stripeSpy).toHaveBeenCalled();
 
         const ticketResult = await pool.query("SELECT status FROM tickets WHERE id = $1", [tickets[0].id]);
         expect(ticketResult.rows[0].status).toBe("active");
@@ -136,24 +140,40 @@ describe("/api/tickets/:id/cancel", () => {
         expect(ticketTypeResult.rows[0].sold).toBe(1);
     });
 
-    it("tühistab samaaegsete päringute korral pileti ainult ühe korra", async () => {
-        const {buyer, ticketType, tickets} = await buyPaidTickets(1, {
+    it("tühistab samaaegsete refund-tööde korral pileti ainult ühe korra", async () => {
+        const {ticketType, tickets} = await buyPaidTickets(1, {
             name: "Tavapilet",
             priceCents: 2500,
             capacity: 10,
         });
-        mockStripeRefund();
 
-        const responses = await Promise.all([
-            request(app).post(`/api/tickets/${tickets[0].id}/cancel`).set("Cookie", buyer.cookie),
-            request(app).post(`/api/tickets/${tickets[0].id}/cancel`).set("Cookie", buyer.cookie),
-        ]);
+        mockStripeRefund().mockImplementation(async () => {
+            await new Promise((resolve) => setTimeout(resolve, 50));
+            return {id: "re_test"} as never;
+        });
 
-        const statuses = responses.map((response) => response.status).sort();
+        await Promise.all([ticketService.refund(tickets[0].id), ticketService.refund(tickets[0].id)]);
 
-        expect(statuses).toEqual([200, 409]);
+        const ticketResult = await pool.query("SELECT status FROM tickets WHERE id = $1", [tickets[0].id]);
+        expect(ticketResult.rows[0].status).toBe("cancelled");
 
         const result = await pool.query("SELECT sold FROM ticket_types WHERE id = $1", [ticketType.id]);
         expect(result.rows[0].sold).toBe(0);
+    });
+
+    it("ei tee Stripe'i refund'i, kui pilet on juba tühistatud", async () => {
+        const {tickets} = await buyPaidTickets(1, {
+            name: "Tavapilet",
+            priceCents: 2500,
+            capacity: 10,
+        });
+
+        await pool.query("UPDATE tickets SET status = 'cancelled' WHERE id = $1", [tickets[0].id]);
+
+        const stripeSpy = mockStripeRefund();
+
+        await expect(ticketService.refund(tickets[0].id)).resolves.toBeUndefined();
+
+        expect(stripeSpy).not.toHaveBeenCalled();
     });
 });
