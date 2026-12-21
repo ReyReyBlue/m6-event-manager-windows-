@@ -1,0 +1,26 @@
+import type {AuthUser} from "../auth/express.js";
+import type {Role} from "../auth/roles.js";
+import {ConflictError, NotFoundError} from "../shared/errors/http.errors.js";
+import type {User, UserRepository} from "./user.repository.js";
+
+export class UserService {
+    constructor(private readonly repository: UserRepository) {}
+
+    async findAll(): Promise<User[]> {
+        return this.repository.findAll();
+    }
+
+    async changeRole(id: string, role: Role, currentUser: AuthUser): Promise<User> {
+        if (id === currentUser.id) {
+            throw new ConflictError("Oma rolli ei saa muuta");
+        }
+
+        const updated = await this.repository.updateRole(id, role);
+
+        if (!updated) {
+            throw new NotFoundError("Kasutajat ei leitud");
+        }
+
+        return updated;
+    }
+}

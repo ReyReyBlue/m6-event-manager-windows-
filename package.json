@@ -24,7 +24,8 @@
         "db:studio": "drizzle-kit studio",
         "auth:generate": "auth generate --config src/auth/auth.ts --output src/db/schema/auth.ts",
         "stripe:listen": "stripe listen --events checkout.session.completed,checkout.session.expired,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed --forward-to localhost:3000/api/payments/webhook",
-        "stripe:secret": "stripe listen --print-secret"
+        "stripe:secret": "stripe listen --print-secret",
+        "make-admin": "tsx --env-file=.env src/scripts/make-admin.ts"
     },
     "repository": {
         "type": "git",
