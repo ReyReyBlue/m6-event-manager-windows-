@@ -10,6 +10,7 @@ import type {CreateOrderDto} from "./dto/create-order.dto.js";
 import type {OrderRepository} from "./order.repository.js";
 import type {CheckoutItem} from "../payment/payment.gateway.js";
 import {PaymentGateway} from "../payment/payment.gateway.js";
+import type {JobQueue} from "../jobs/job.queue.js";
 
 export class OrderService {
     constructor(
@@ -18,6 +19,7 @@ export class OrderService {
         private readonly ticketTypeRepository: TicketTypeRepository,
         private readonly eventService: EventService,
         private readonly paymentGateway: PaymentGateway,
+        private readonly jobQueue: JobQueue,
     ) {}
 
     async create(dto: CreateOrderDto, user: AuthUser): Promise<{order: OrderWithTickets; checkoutUrl: string}> {
@@ -41,7 +43,21 @@ export class OrderService {
     }
 
     async markPaid(orderId: string, stripePaymentIntentId: string): Promise<void> {
-        await this.db.transaction((tx) => this.orderRepository.markPaid(orderId, stripePaymentIntentId, tx));
+        await this.db.transaction(async (tx) => {
+            const order = await this.orderRepository.markPaid(orderId, stripePaymentIntentId, tx);
+
+            if (!order) {
+                return;
+            }
+
+            const event = await this.eventService.findById(order.eventId);
+
+            if (event.status === "cancelled") {
+                for (const ticket of order.tickets) {
+                    await this.jobQueue.refundTicket(ticket.id, tx);
+                }
+            }
+        });
     }
 
     async expire(orderId: string): Promise<void> {

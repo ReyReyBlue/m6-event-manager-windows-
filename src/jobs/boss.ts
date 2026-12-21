@@ -7,4 +7,5 @@ export const boss = new PgBoss(env.DATABASE_URL);
 export async function startBoss(): Promise<void> {
     await boss.start();
     await boss.createQueue(QUEUES.refundTicket, RETRY_OPTIONS);
+    await boss.createQueue(QUEUES.eventCancelled, RETRY_OPTIONS);
 }

@@ -2,6 +2,8 @@ import {Router} from "express";
 import {requireAuth} from "../auth/require-auth.middleware.js";
 import {db} from "../db/index.js";
 import {eventService} from "../event/event.routes.js";
+import {boss} from "../jobs/boss.js";
+import {JobQueue} from "../jobs/job.queue.js";
 import {ticketTypeRepository} from "../ticket-type/ticket-type.routes.js";
 import {OrderController} from "./order.controller.js";
 import {OrderRepository} from "./order.repository.js";
@@ -11,7 +13,14 @@ import {stripe} from "../payment/stripe.js";
 
 const orderRepository = new OrderRepository(db);
 const paymentGateway = new PaymentGateway(stripe);
-export const orderService = new OrderService(db, orderRepository, ticketTypeRepository, eventService, paymentGateway);
+export const orderService = new OrderService(
+    db,
+    orderRepository,
+    ticketTypeRepository,
+    eventService,
+    paymentGateway,
+    new JobQueue(boss),
+);
 const orderController = new OrderController(orderService);
 
 export const orderRouter = Router();

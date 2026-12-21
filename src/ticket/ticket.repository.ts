@@ -13,6 +13,15 @@ export type TicketDetails = Ticket & {
 export class TicketRepository {
     constructor(private readonly db: Database) {}
 
+    async findActiveIdsByEventId(eventId: string): Promise<string[]> {
+        const tickets = await this.db
+            .select({id: ticketSchema.id})
+            .from(ticketSchema)
+            .innerJoin(orderSchema, eq(ticketSchema.orderId, orderSchema.id))
+            .where(and(eq(orderSchema.eventId, eventId), eq(ticketSchema.status, "active")));
+        return tickets.map((ticket) => ticket.id);
+    }
+
     async findById(id: string): Promise<TicketDetails | undefined> {
         const [ticket] = await this.selectDetails().where(eq(ticketSchema.id, id));
         return ticket;

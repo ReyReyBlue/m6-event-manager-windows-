@@ -1,5 +1,5 @@
 import {asc, eq} from "drizzle-orm";
-import type {Database} from "../db/index.js";
+import type {Database, Transaction} from "../db/index.js";
 import {type CreateEvent, type Event, eventSchema} from "../db/schema/event.schema.js";
 import {UnexpectedError} from "../shared/errors/unexpected.error.js";
 
@@ -41,8 +41,9 @@ export class EventRepository {
         return createdEvent;
     }
 
-    async update(id: string, event: Partial<CreateEvent>): Promise<Event | undefined> {
-        const [updatedEvent] = await this.db.update(eventSchema).set(event).where(eq(eventSchema.id, id)).returning();
+    async update(id: string, event: Partial<CreateEvent>, tx?: Transaction): Promise<Event | undefined> {
+        const db = tx ?? this.db;
+        const [updatedEvent] = await db.update(eventSchema).set(event).where(eq(eventSchema.id, id)).returning();
 
         return updatedEvent;
     }

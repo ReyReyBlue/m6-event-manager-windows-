@@ -1,13 +1,15 @@
 import {Router} from "express";
 import {requireAuth, requireRole} from "../auth/require-auth.middleware.js";
 import {db} from "../db/index.js";
+import {boss} from "../jobs/boss.js";
+import {JobQueue} from "../jobs/job.queue.js";
 import {EventController} from "./event.controller.js";
 import {EventRepository} from "./event.repository.js";
 import {EventService} from "./event.service.js";
 
 const eventRepository = new EventRepository(db);
 
-export const eventService = new EventService(eventRepository);
+export const eventService = new EventService(eventRepository, db, new JobQueue(boss));
 
 const eventController = new EventController(eventService);
 
