@@ -43,6 +43,13 @@
       "when": 1797767964767,
       "tag": "20261220115924_one_pending_order_per_user_event",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797856794710,
+      "tag": "20261221123954_create_event_staff_table",
+      "breakpoints": true
     }
   ]
 }

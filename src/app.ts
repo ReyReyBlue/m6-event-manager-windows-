@@ -9,6 +9,7 @@ import {orderRouter} from "./order/order.routes.js";
 import {paymentRouter} from "./payment/payment.routes.js";
 import {ticketRouter} from "./ticket/ticket.routes.js";
 import {userRouter} from "./user/user.routes.js";
+import {eventStaffRouter} from "./event-staff/event-staff.routes.js";
 
 const app = express();
 
@@ -21,6 +22,7 @@ app.use("/api", meRouter);
 app.use("/api/events/:eventId/ticket-types", publicTicketTypeRouter);
 app.use("/api/public/events", publicEventRouter);
 app.use("/api/events/:eventId/ticket-types", ticketTypeRouter);
+app.use("/api/events/:eventId/staff", eventStaffRouter);
 app.use("/api/events", eventRouter);
 app.use("/api/orders", orderRouter);
 app.use("/api/tickets", ticketRouter);

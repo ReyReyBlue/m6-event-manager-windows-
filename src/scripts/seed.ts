@@ -7,6 +7,7 @@ import {type CreateEvent, type EventStatusEnum, eventSchema} from "../db/schema/
 import {type TicketType, ticketTypeSchema} from "../db/schema/ticket-type.schema.js";
 import {UnexpectedError} from "../shared/errors/unexpected.error.js";
 import {type Ticket, orderSchema, ticketSchema} from "../db/schema/order.schema.js";
+import { eventStaffSchema } from "../db/schema/event-staff.schema.js";
 
 if (env.NODE_ENV === "production") {
     console.error("Seederit ei käivitata tootmises");
@@ -106,7 +107,7 @@ await db.delete(user).where(like(user.email, "%@seed.test"));
 
 const organizerA = await createUser("Kati Korraldaja", "organizer-a@seed.test", "organizer");
 const organizerB = await createUser("Mart Korraldaja", "organizer-b@seed.test", "organizer");
-await createUser("Siim Turvamees", "security@seed.test", "security");
+const security = await createUser("Siim Turvamees", "security@seed.test", "security");
 const attendeeA = await createUser("Anu Ostja", "attendee-a@seed.test", "attendee");
 const attendeeB = await createUser("Peeter Ostja", "attendee-b@seed.test", "attendee");
 await createUser("Admin", "admin@seed.test", "admin");
@@ -151,6 +152,10 @@ const rock = eventByTitle("Rokiõhtu");
 const jazz = eventByTitle("Jazzi õhtu");
 const tonight = eventByTitle("Elektroonilise muusika öö");
 const opera = eventByTitle("Ooperigala");
+await db.insert(eventStaffSchema).values([
+    {eventId: rock.id, userId: security.id},
+    {eventId: tonight.id, userId: security.id},
+]);
 
 // Rokiõhtu VIP on välja müüdud (10/10)
 await createOrder(attendeeA.id, rock.id, [{ticketType: typeOf("Rokiõhtu", "VIP"), quantity: 4}], "paid");
