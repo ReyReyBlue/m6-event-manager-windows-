@@ -59,17 +59,19 @@ Issued tehakse järjekorras ja iga hilisem sõltub varasematest.
 
 Kui lisad käsule e-posti aadressi (`npm run seed -- [email]`), muudetakse vastava olemasoleva kasutaja roll administraatoriks.
 
-#23: npm test
+#23: npm run make-admin -- sinu@gmail.com
 
-#24: npm run test:watch //Testide automaatseks käivitamiseks arendamise ajal
+#24: npm test
+
+#25: npm run test:watch //Testide automaatseks käivitamiseks arendamise ajal
 
     **Hoiatus:** `npm run seed` kustutab kõik olemasolevad üritused andmebaasist ning loob näidisüritused uuesti. Kasuta seda ainult arenduskeskkonnas.
 
-#25: npm run test:coverage //Testide käivitamiseks koos koodikatvuse raportiga
+#26: npm run test:coverage //Testide käivitamiseks koos koodikatvuse raportiga
 
-#26: npm run format:check
+#27: npm run format:check
 
-#27: stripe listen --events checkout.session.completed,checkout.session.expired,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed --forward-to localhost:3000/api/payments/webhook
+#28: stripe listen --events checkout.session.completed,checkout.session.expired,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed --forward-to localhost:3000/api/payments/webhook
 
 ---
 
