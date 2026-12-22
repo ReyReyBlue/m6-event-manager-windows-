@@ -1,5 +1,7 @@
 # Piletirakenduse backend
 
+![CI](https://github.com/ReyReyBlue/m6-event-manager-windows-/actions/workflows/ci.yml/badge.svg)
+
 Ehitan selle rakenduse koolitöö raames. Rakendus on loodud Node.js ja Express raamistikus ning selle eesmärk on pakkuda kasutajatele võimalust hallata erinevaid sündmusi, sealhulgas registreeruda, vaadata sündmuste ajakava ja saada teavitusi.
 
 Issued tehakse järjekorras ja iga hilisem sõltub varasematest.
