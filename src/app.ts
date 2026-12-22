@@ -10,6 +10,7 @@ import {paymentRouter} from "./payment/payment.routes.js";
 import {ticketRouter} from "./ticket/ticket.routes.js";
 import {userRouter} from "./user/user.routes.js";
 import {eventStaffRouter} from "./event-staff/event-staff.routes.js";
+import {scanRouter} from "./scan/scan.routes.js";
 
 const app = express();
 
@@ -26,6 +27,7 @@ app.use("/api/events/:eventId/staff", eventStaffRouter);
 app.use("/api/events", eventRouter);
 app.use("/api/orders", orderRouter);
 app.use("/api/tickets", ticketRouter);
+app.use("/api/scan", scanRouter);
 app.use("/api/admin/users", userRouter);
 
 app.use(express.static("public"));
