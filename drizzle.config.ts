@@ -1,7 +1,6 @@
 /// <reference types="node" />
 
 import {defineConfig} from "drizzle-kit";
-import {env} from "./src/config/env.js";
 
 export default defineConfig({
     dialect: "postgresql",
@@ -9,7 +8,7 @@ export default defineConfig({
     casing: "snake_case",
     out: "./migrations",
     dbCredentials: {
-        url: env.DATABASE_URL,
+        url: process.env.DATABASE_URL!,
     },
     migrations: {
         prefix: "timestamp",

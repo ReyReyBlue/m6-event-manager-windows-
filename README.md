@@ -304,24 +304,24 @@ Migratsioonid tuleb rakendada enne rakenduse protsesside taaskäivitamist.
 
 Production `.env` fail peab sisaldama järgmisi muutujaid:
 
-| Muutuja                 | Kirjeldus                                               |
-| ----------------------- | ------------------------------------------------------- |
-| `NODE_ENV`              | `production`                                            |
-| `LOG_LEVEL`             | Logimise detailsus                                      |
-| `PORT`                  | Serveri port                                            |
-| `DATABASE_USER`         | PostgreSQL kasutaja Docker Compose'i kasutamisel        |
-| `DATABASE_PASSWORD`     | PostgreSQL parool Docker Compose'i kasutamisel          |
-| `DATABASE_NAME`         | PostgreSQL andmebaasi nimi Docker Compose'i kasutamisel |
-| `DATABASE_URL`          | Production PostgreSQL ühendusstring                     |
-| `BETTER_AUTH_SECRET`    | Autentimise salajane võti                               |
-| `BETTER_AUTH_URL`       | Production autentimise URL                              |
-| `GOOGLE_CLIENT_ID`      | Google OAuth kliendi ID                                 |
-| `GOOGLE_CLIENT_SECRET`  | Google OAuth saladus                                    |
-| `GITHUB_CLIENT_ID`      | GitHub OAuth kliendi ID                                 |
-| `GITHUB_CLIENT_SECRET`  | GitHub OAuth saladus                                    |
-| `FRONTEND_URL`          | Frontendi production URL                                |
-| `STRIPE_SECRET_KEY`     | Stripe'i production API võti                            |
-| `STRIPE_WEBHOOK_SECRET` | Stripe'i production webhook'i saladus                   |
+| Muutuja                 | Kirjeldus                                                         |
+| ----------------------- | ----------------------------------------------------------------- |
+| `NODE_ENV`              | `production`                                                      |
+| `LOG_LEVEL`             | Logimise detailsus                                                |
+| `PORT`                  | Serveri port                                                      |
+| `DATABASE_USER`         | PostgreSQL kasutaja (vajalik Docker Compose'i kasutamisel)        |
+| `DATABASE_PASSWORD`     | PostgreSQL parool (vajalik Docker Compose'i kasutamisel)          |
+| `DATABASE_NAME`         | PostgreSQL andmebaasi nimi (vajalik Docker Compose'i kasutamisel) |
+| `DATABASE_URL`          | Production PostgreSQL ühendusstring                               |
+| `BETTER_AUTH_SECRET`    | Autentimise salajane võti                                         |
+| `BETTER_AUTH_URL`       | Production autentimise URL                                        |
+| `GOOGLE_CLIENT_ID`      | Google OAuth kliendi ID                                           |
+| `GOOGLE_CLIENT_SECRET`  | Google OAuth saladus                                              |
+| `GITHUB_CLIENT_ID`      | GitHub OAuth kliendi ID                                           |
+| `GITHUB_CLIENT_SECRET`  | GitHub OAuth saladus                                              |
+| `FRONTEND_URL`          | Frontendi production URL                                          |
+| `STRIPE_SECRET_KEY`     | Stripe'i production API võti                                      |
+| `STRIPE_WEBHOOK_SECRET` | Stripe'i production webhook'i saladus                             |
 
 Google ja GitHub OAuth seadistuses peavad callback URL-id vastama production-domeenile. Stripe'i webhook tuleb seadistada Stripe Dashboardis production URL-ile. Arenduskeskkonna `stripe listen` käsku productionis ei kasutata.
 
