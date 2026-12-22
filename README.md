@@ -225,3 +225,121 @@ Kood on kaustades domeeni kaupa, mitte kihi kaupa. Kõik ürituse failid on koos
 ![alt text](images/image-4.png)
 
 ![alt text](images/image-3.png)
+
+## Production deploy ja PM2
+
+Rakenduse production-käivitamiseks kasutatakse PM2 protsessihaldurit. Server ja taustatöötaja töötavad eraldi protsessidena.
+
+### Eeltingimused
+
+- Node.js 22 või uuem.
+- PostgreSQL 16 või ühilduv PostgreSQL-i server.
+- Production-andmebaas ja selle ühenduse andmed.
+- PM2 globaalselt paigaldatud.
+- Production-keskkonna `.env` fail.
+
+### Paigaldamine ja käivitamine
+
+Klooni projekt ja ava projekti juurkaustas terminal.
+
+Paigalda sõltuvused:
+
+```bash
+npm ci
+```
+
+Loo production-keskkonna `.env` fail, kasutades `.env.example` faili muutujate nimekirjana. Täida kõik kohustuslikud väärtused production-keskkonna andmetega.
+
+Kompileeri TypeScript:
+
+```bash
+npm run build
+```
+
+Rakenda andmebaasi migratsioonid:
+
+```bash
+npm run db:migrate
+```
+
+Paigalda PM2, kui see pole veel paigaldatud:
+
+```bash
+npm install -g pm2
+```
+
+Käivita server ja taustatöötaja:
+
+```bash
+pm2 start ecosystem.config.cjs
+```
+
+Kontrolli protsesside olekut:
+
+```bash
+pm2 status
+```
+
+Vaata logisid:
+
+```bash
+pm2 logs
+```
+
+### Uuendamine
+
+Kui rakenduse koodi uuendatakse, kasuta järgmisi käske:
+
+```bash
+git pull
+npm ci
+npm run build
+npm run db:migrate
+pm2 startOrReload ecosystem.config.cjs
+```
+
+Migratsioonid tuleb rakendada enne rakenduse protsesside taaskäivitamist.
+
+### Production-keskkonna muutujad
+
+Production `.env` fail peab sisaldama järgmisi muutujaid:
+
+| Muutuja                 | Kirjeldus                                               |
+| ----------------------- | ------------------------------------------------------- |
+| `NODE_ENV`              | `production`                                            |
+| `LOG_LEVEL`             | Logimise detailsus                                      |
+| `PORT`                  | Serveri port                                            |
+| `DATABASE_USER`         | PostgreSQL kasutaja Docker Compose'i kasutamisel        |
+| `DATABASE_PASSWORD`     | PostgreSQL parool Docker Compose'i kasutamisel          |
+| `DATABASE_NAME`         | PostgreSQL andmebaasi nimi Docker Compose'i kasutamisel |
+| `DATABASE_URL`          | Production PostgreSQL ühendusstring                     |
+| `BETTER_AUTH_SECRET`    | Autentimise salajane võti                               |
+| `BETTER_AUTH_URL`       | Production autentimise URL                              |
+| `GOOGLE_CLIENT_ID`      | Google OAuth kliendi ID                                 |
+| `GOOGLE_CLIENT_SECRET`  | Google OAuth saladus                                    |
+| `GITHUB_CLIENT_ID`      | GitHub OAuth kliendi ID                                 |
+| `GITHUB_CLIENT_SECRET`  | GitHub OAuth saladus                                    |
+| `FRONTEND_URL`          | Frontendi production URL                                |
+| `STRIPE_SECRET_KEY`     | Stripe'i production API võti                            |
+| `STRIPE_WEBHOOK_SECRET` | Stripe'i production webhook'i saladus                   |
+
+Google ja GitHub OAuth seadistuses peavad callback URL-id vastama production-domeenile. Stripe'i webhook tuleb seadistada Stripe Dashboardis production URL-ile. Arenduskeskkonna `stripe listen` käsku productionis ei kasutata.
+
+**Turvalisus:** `.env` fail sisaldab saladusi ning seda ei tohi GitHubi üles laadida. Kasuta production-keskkonnas eraldi tugevaid saladusi ja API võtmeid.
+
+## Turvalisus ja sõltuvuste audit
+
+Projekti sõltuvusi kontrollitakse käsuga `npm audit`.
+
+Viimase auditi tulemus:
+
+- 4 mõõduka raskusastmega haavatavust (moderate).
+- Audit tõi välja haavatavuse paketis `esbuild@0.18.20` (GHSA-67mh-4wv8-2f99).
+- Haavatavus on seotud arendusserveri päringute käsitlemisega.
+- Probleem jõuab projekti sõltuvusahelasse Drizzle Kit'i kaudu: `drizzle-kit` → `@esbuild-kit/esm-loader` → `@esbuild-kit/core-utils` → `esbuild`.
+
+NPM-i pakutud automaatne parandus nõuab käsku `npm audit fix --force`, mis võib paigaldada Drizzle Kit'i vanema, potentsiaalselt mitteühilduva versiooni. Seetõttu ei kasutatud jõuga parandamist.
+
+Sõltuvuste uuendamisel tuleb kontrollida, kas Drizzle Kit'i sõltuvusahelas kasutatav haavatav pakett on asendatud uuema versiooniga. Pärast uuendamist tuleb uuesti käivitada audit, build ja testid.
+
+**Märkus:** audit leidis neli mõõdukat haavatavust. Neid ei loeta parandatuks ning sõltuvuste audit tuleb enne tootmiskeskkonda paigaldamist uuesti üle vaadata.
