@@ -127,6 +127,32 @@ Seederi loodud kasutajad ei saa automaatselt sisse logida. Administraatorina saa
 
 **NB!** `npm run seed` kustutab olemasolevad üritused ja loob näidisandmed uuesti. Kasuta ainult arenduskeskkonnas. Seeder kontrollib ka piletitüüpide müüginumbrite (`sold`) vastavust aktiivsete, ootel ja kasutatud piletite arvule ning peatub vea korral.
 
+### Jõudlustestimise seeder
+
+Suure andmemahu ja API paginatsiooni testimiseks on eraldi seeder `seed:events`.
+
+Vaikimisi luuakse 10 000 üritust:
+
+```bash
+npm run seed:events
+```
+
+Ürituste arvu saab määrata argumendiga:
+
+```bash
+npm run seed:events -- 50000
+```
+
+Seeder:
+
+- kasutab deterministlikku juhuarvude generaatorit (`mulberry32(42)`);
+- lisab üritused andmebaasi 1000 kaupa;
+- loob erineva staatusega üritusi ning nendega seotud piletitüüpe;
+- kustutab korduskäivitamisel ainult enda loodud `seed-organizer-*@seed.test` kasutajad ja nende üritused;
+- ei kustuta tavaseederi (`npm run seed`) loodud kasutajaid ega nende andmeid.
+
+**NB!** `npm run seed:events` on mõeldud jõudlustestimiseks, mitte tavaliseks rakenduse läbimängimiseks. `npm run seed` kustutab kõik üritused, sealhulgas jõudlustestimise käigus loodud üritused.
+
 ## API dokumentatsioon
 
 API dokumentatsioon on loodud OpenAPI 3.1 spetsifikatsiooni ja Scalar abil.
