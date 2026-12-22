@@ -7,6 +7,7 @@ import {UnexpectedError} from "../shared/errors/unexpected.error.js";
 import type {TicketTypeRepository} from "../ticket-type/ticket-type.repository.js";
 import type {TicketDetails, TicketRepository} from "./ticket.repository.js";
 import QRCode from "qrcode";
+import {logger} from "../shared/logging/logger.js";
 
 export class TicketService {
     constructor(
@@ -29,6 +30,7 @@ export class TicketService {
         }
 
         await this.jobQueue.refundTicket(ticket.id);
+        logger.child({module: "ticket"}).info({ticketId: ticket.id}, "Pileti tagasimakse lisati järjekorda");
     }
 
     async qrSvg(id: string, user: AuthUser): Promise<string> {
@@ -53,6 +55,13 @@ export class TicketService {
         }
 
         await this.paymentGateway.refund(ticket.stripePaymentIntentId, ticket.priceCents, `refund-${ticket.id}`);
+        logger.child({module: "ticket"}).info(
+            {
+                ticketId: ticket.id,
+                amountCents: ticket.priceCents,
+            },
+            "Pileti tagasimakse Stripe'is lõpetatud",
+        );
 
         await this.db.transaction(async (tx) => {
             const cancelled = await this.ticketRepository.cancel(ticket.id, tx);

@@ -2,6 +2,7 @@ import type Stripe from "stripe";
 import type {OrderService} from "../order/order.service.js";
 import {BadRequestError} from "../shared/errors/http.errors.js";
 import type {PaymentGateway} from "./payment.gateway.js";
+import {logger} from "../shared/logging/logger.js";
 
 export class PaymentService {
     constructor(
@@ -13,6 +14,7 @@ export class PaymentService {
         const event = this.paymentGateway.parseWebhookEvent(rawBody, signature);
 
         if (!event) {
+            logger.child({module: "payment"}).warn("Vigane Stripe'i allkiri");
             throw new BadRequestError("Vigane Stripe'i allkiri");
         }
 

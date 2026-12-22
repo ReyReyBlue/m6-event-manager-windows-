@@ -42,6 +42,19 @@ describe("API turvalisus", () => {
         expect(response.status).not.toBe(403);
     });
 
+    it("lisab API vastusele X-Request-Id päise", async () => {
+        const response = await request(app).get("/api/public/events");
+
+        expect(response.headers["x-request-id"]).toBeDefined();
+        expect(response.headers["x-request-id"]).not.toBe("");
+    });
+
+    it("säilitab kliendi saadetud X-Request-Id väärtuse", async () => {
+        const response = await request(app).get("/api/public/events").set("X-Request-Id", "minu-id");
+
+        expect(response.headers["x-request-id"]).toBe("minu-id");
+    });
+
     it("tagastab 429, kui ühe minuti jooksul tehakse üle 100 API-päringu", async () => {
         let response;
 

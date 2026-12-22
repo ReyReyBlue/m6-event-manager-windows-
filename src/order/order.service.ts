@@ -12,6 +12,7 @@ import type {CheckoutItem} from "../payment/payment.gateway.js";
 import {PaymentGateway} from "../payment/payment.gateway.js";
 import type {JobQueue} from "../jobs/job.queue.js";
 import type {Pagination} from "../shared/validation/pagination.js";
+import {logger} from "../shared/logging/logger.js";
 
 export class OrderService {
     constructor(
@@ -34,6 +35,16 @@ export class OrderService {
         const ticketTypes = await this.findTicketTypes(dto);
 
         const order = await this.reserve(dto, user, ticketTypes);
+
+        logger.child({module: "order"}).info(
+            {
+                orderId: order.id,
+                userId: user.id,
+                totalCents: order.totalCents,
+            },
+            "Tellimus loodud",
+        );
+
         const checkoutUrl = await this.startCheckout(order, ticketTypes);
 
         return {order, checkoutUrl};
@@ -51,9 +62,12 @@ export class OrderService {
                 return;
             }
 
+            logger.child({module: "order"}).info({orderId: order.id}, "Tellimus tasutud");
+
             const event = await this.eventService.findById(order.eventId);
 
             if (event.status === "cancelled") {
+                logger.child({module: "order"}).warn({orderId: order.id}, "Makse laekus tühistatud ürituse eest");
                 for (const ticket of order.tickets) {
                     await this.jobQueue.refundTicket(ticket.id, tx);
                 }
@@ -68,6 +82,8 @@ export class OrderService {
             if (!order) {
                 return;
             }
+
+            logger.child({module: "order"}).info({orderId: order.id}, "Tellimus aegus");
 
             const quantities = new Map<string, number>();
             for (const ticket of order.tickets) {
@@ -89,6 +105,8 @@ export class OrderService {
         try {
             return await this.paymentGateway.createCheckout(order.id, items);
         } catch (error) {
+            logger.child({module: "order"}).error({orderId: order.id, err: error}, "Checkout'i loomine ebaõnnestus");
+
             await this.expire(order.id);
             throw error;
         }
