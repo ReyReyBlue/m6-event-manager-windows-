@@ -5,6 +5,7 @@ import {ConflictError, ForbiddenError, NotFoundError} from "../shared/errors/htt
 import type {JobQueue} from "../jobs/job.queue.js";
 import type {CreateEventDto} from "./dto/create-event.dto.js";
 import type {EventRepository} from "./event.repository.js";
+import type {Pagination} from "../shared/validation/pagination.js";
 
 export class EventService {
     constructor(
@@ -13,16 +14,16 @@ export class EventService {
         private readonly jobQueue: JobQueue,
     ) {}
 
-    async findAll(user: AuthUser): Promise<Event[]> {
+    async findAll(user: AuthUser, pagination: Pagination): Promise<Event[]> {
         if (user.role === "admin") {
-            return this.repository.findAll();
+            return this.repository.findAll(pagination);
         }
 
-        return this.repository.findAllByOrganizerId(user.id);
+        return this.repository.findAllByOrganizerId(user.id, pagination);
     }
 
-    async findAllPublished(): Promise<Event[]> {
-        return this.repository.findAllPublished();
+    async findAllPublished(pagination: Pagination): Promise<Event[]> {
+        return this.repository.findAllPublished(pagination);
     }
 
     async findPublishedById(id: string): Promise<Event> {

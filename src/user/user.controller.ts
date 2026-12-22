@@ -4,14 +4,16 @@ import {StatusCode} from "../shared/http/status-codes.js";
 import {changeRoleDto} from "./dto/change-role.dto.js";
 import {toUserResponse} from "./dto/user-response.dto.js";
 import type {UserService} from "./user.service.js";
+import {paginationQuery} from "../shared/validation/pagination.js";
 
 export const userIdParams = z.object({id: z.uuid()});
 
 export class UserController {
     constructor(private readonly service: UserService) {}
 
-    findAll: RequestHandler = async (_req, res) => {
-        const users = await this.service.findAll();
+    findAll: RequestHandler = async (req, res) => {
+        const pagination = paginationQuery.parse(req.query);
+        const users = await this.service.findAll(pagination);
         res.json(users.map(toUserResponse));
     };
 

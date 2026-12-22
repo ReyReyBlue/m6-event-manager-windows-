@@ -2,28 +2,38 @@ import {asc, eq} from "drizzle-orm";
 import type {Database, Transaction} from "../db/index.js";
 import {type CreateEvent, type Event, eventSchema} from "../db/schema/event.schema.js";
 import {UnexpectedError} from "../shared/errors/unexpected.error.js";
+import type {Pagination} from "../shared/validation/pagination.js";
 
 export class EventRepository {
     constructor(private readonly db: Database) {}
 
-    async findAll(): Promise<Event[]> {
-        return this.db.select().from(eventSchema).orderBy(asc(eventSchema.startsAt), asc(eventSchema.id));
+    async findAll({limit, offset}: Pagination): Promise<Event[]> {
+        return this.db
+            .select()
+            .from(eventSchema)
+            .orderBy(asc(eventSchema.startsAt), asc(eventSchema.id))
+            .limit(limit)
+            .offset(offset);
     }
 
-    async findAllPublished(): Promise<Event[]> {
+    async findAllPublished({limit, offset}: Pagination): Promise<Event[]> {
         return this.db
             .select()
             .from(eventSchema)
             .where(eq(eventSchema.status, "published"))
-            .orderBy(asc(eventSchema.startsAt), asc(eventSchema.id));
+            .orderBy(asc(eventSchema.startsAt), asc(eventSchema.id))
+            .limit(limit)
+            .offset(offset);
     }
 
-    async findAllByOrganizerId(organizerId: string): Promise<Event[]> {
+    async findAllByOrganizerId(organizerId: string, {limit, offset}: Pagination): Promise<Event[]> {
         return this.db
             .select()
             .from(eventSchema)
             .where(eq(eventSchema.organizerId, organizerId))
-            .orderBy(asc(eventSchema.startsAt), asc(eventSchema.id));
+            .orderBy(asc(eventSchema.startsAt), asc(eventSchema.id))
+            .limit(limit)
+            .offset(offset);
     }
 
     async findById(id: string): Promise<Event | undefined> {

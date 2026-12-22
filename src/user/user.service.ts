@@ -1,13 +1,14 @@
 import type {AuthUser} from "../auth/express.js";
 import type {Role} from "../auth/roles.js";
 import {ConflictError, NotFoundError} from "../shared/errors/http.errors.js";
+import type {Pagination} from "../shared/validation/pagination.js";
 import type {User, UserRepository} from "./user.repository.js";
 
 export class UserService {
     constructor(private readonly repository: UserRepository) {}
 
-    async findAll(): Promise<User[]> {
-        return this.repository.findAll();
+    async findAll(pagination: Pagination): Promise<User[]> {
+        return this.repository.findAll(pagination);
     }
 
     async changeRole(id: string, role: Role, currentUser: AuthUser): Promise<User> {

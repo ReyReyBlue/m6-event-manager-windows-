@@ -265,4 +265,43 @@ describe("/api/orders", () => {
 
         expect(response!.status).toBe(429);
     });
+
+    it("pagineerib kasutaja tellimuste nimekirja limit ja offset parameetritega", async () => {
+        const attendee = await loginAs("attendee");
+
+        for (let i = 0; i < 3; i++) {
+            const {
+                event,
+                ticketTypes: [ticketType],
+            } = await createOnSaleEvent([{name: "Tavapilet", priceCents: 2500, capacity: 10}]);
+
+            const response = await request(app)
+                .post("/api/orders")
+                .set("Cookie", attendee.cookie)
+                .send(orderBody(event.id, [{ticketTypeId: ticketType.id, quantity: 1}]));
+
+            expect(response.status).toBe(201);
+        }
+
+        const firstResponse = await request(app).get("/api/orders/me?limit=2").set("Cookie", attendee.cookie);
+
+        expect(firstResponse.status).toBe(200);
+        expect(firstResponse.body).toHaveLength(2);
+
+        const secondResponse = await request(app).get("/api/orders/me?limit=2&offset=2").set("Cookie", attendee.cookie);
+
+        expect(secondResponse.status).toBe(200);
+        expect(secondResponse.body).toHaveLength(1);
+    });
+
+    it("tagastab 400, kui tellimuste pagineerimise parameetrid on vigased", async () => {
+        const attendee = await loginAs("attendee");
+
+        const tooMany = await request(app).get("/api/orders/me?limit=101").set("Cookie", attendee.cookie);
+
+        const invalid = await request(app).get("/api/orders/me?limit=abc").set("Cookie", attendee.cookie);
+
+        expect(tooMany.status).toBe(400);
+        expect(invalid.status).toBe(400);
+    });
 });

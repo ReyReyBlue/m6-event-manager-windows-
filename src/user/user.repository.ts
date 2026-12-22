@@ -2,14 +2,15 @@ import {asc, eq} from "drizzle-orm";
 import type {Role} from "../auth/roles.js";
 import type {Database} from "../db/index.js";
 import {user} from "../db/schema/auth.js";
+import type {Pagination} from "../shared/validation/pagination.js";
 
 export type User = typeof user.$inferSelect;
 
 export class UserRepository {
     constructor(private readonly db: Database) {}
 
-    async findAll(): Promise<User[]> {
-        return this.db.select().from(user).orderBy(asc(user.createdAt), asc(user.id));
+    async findAll({limit, offset}: Pagination): Promise<User[]> {
+        return this.db.select().from(user).orderBy(asc(user.createdAt), asc(user.id)).limit(limit).offset(offset);
     }
 
     async findByEmail(email: string): Promise<User | undefined> {
