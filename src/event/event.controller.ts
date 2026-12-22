@@ -5,6 +5,7 @@ import {createEventDto} from "./dto/create-event.dto.js";
 import {toEventResponse} from "./dto/event-response.dto.js";
 import type {EventService} from "./event.service.js";
 import {toPublicEventResponse} from "./dto/public-event-response.dto.js";
+import {paginationQuery} from "../shared/validation/pagination.js";
 
 export const eventIdParams = z.object({id: z.uuid()});
 
@@ -12,7 +13,8 @@ export class EventController {
     constructor(private readonly service: EventService) {}
 
     findAll: RequestHandler = async (req, res) => {
-        const events = await this.service.findAll(req.user!);
+        const pagination = paginationQuery.parse(req.query);
+        const events = await this.service.findAll(req.user!, pagination);
         res.json(events.map(toEventResponse));
     };
 
@@ -23,7 +25,8 @@ export class EventController {
     };
 
     findAllPublished: RequestHandler = async (req, res) => {
-        const events = await this.service.findAllPublished();
+        const pagination = paginationQuery.parse(req.query);
+        const events = await this.service.findAllPublished(pagination);
         res.json(events.map(toPublicEventResponse));
     };
 

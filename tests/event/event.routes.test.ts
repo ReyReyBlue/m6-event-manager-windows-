@@ -198,4 +198,55 @@ describe("/api/events (haldus)", () => {
         expect(response.status).toBe(200);
         expect(response.body.map((item: {id: string}) => item.id)).toContain(event.id);
     });
+
+    it("tagastab avalikud üritused vastavalt limit ja offset parameetritele", async () => {
+        await createPublishedEvent();
+        await createPublishedEvent();
+        await createPublishedEvent();
+
+        const firstResponse = await request(app).get("/api/public/events?limit=2");
+
+        expect(firstResponse.status).toBe(200);
+        expect(firstResponse.body).toHaveLength(2);
+
+        const secondResponse = await request(app).get("/api/public/events?limit=2&offset=2");
+
+        expect(secondResponse.status).toBe(200);
+        expect(secondResponse.body).toHaveLength(1);
+    });
+
+    it("kasutab avalike ürituste puhul vaikimisi pagineerimist", async () => {
+        const response = await request(app).get("/api/public/events");
+
+        expect(response.status).toBe(200);
+        expect(response.body.length).toBeLessThanOrEqual(20);
+    });
+
+    it("tagastab 400, kui avalike ürituste limit ületab maksimumi või pole number", async () => {
+        const tooMany = await request(app).get("/api/public/events?limit=101");
+        const invalid = await request(app).get("/api/public/events?limit=abc");
+
+        expect(tooMany.status).toBe(400);
+        expect(invalid.status).toBe(400);
+    });
+
+    it("pagineerib korraldaja ja admini ürituste nimekirja", async () => {
+        const first = await createEventAsOrganizer();
+
+        await request(app).post("/api/events").set("Cookie", first.organizer.cookie).send(eventBody());
+
+        await request(app).post("/api/events").set("Cookie", first.organizer.cookie).send(eventBody());
+
+        const organizerResponse = await request(app).get("/api/events?limit=2").set("Cookie", first.organizer.cookie);
+
+        expect(organizerResponse.status).toBe(200);
+        expect(organizerResponse.body).toHaveLength(2);
+
+        const admin = await loginAs("admin");
+
+        const adminResponse = await request(app).get("/api/events?limit=2&offset=2").set("Cookie", admin.cookie);
+
+        expect(adminResponse.status).toBe(200);
+        expect(adminResponse.body).toHaveLength(1);
+    });
 });

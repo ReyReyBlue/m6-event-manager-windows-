@@ -76,10 +76,11 @@ describe("EventService", () => {
 
     it("findAll tagastab korraldajale ainult tema enda üritused", async () => {
         const organizer = buildUser("organizer");
+        const pagination = {limit: 20, offset: 0};
 
-        await service.findAll(organizer);
+        await service.findAll(organizer, pagination);
 
-        expect(repository.findAllByOrganizerId).toHaveBeenCalledWith(organizer.id);
+        expect(repository.findAllByOrganizerId).toHaveBeenCalledWith(organizer.id, pagination);
         expect(repository.findAll).not.toHaveBeenCalled();
     });
 
@@ -101,10 +102,11 @@ describe("EventService", () => {
 
     it("admin näeb kõiki üritusi", async () => {
         const admin = buildUser("admin");
+        const pagination = {limit: 20, offset: 0};
 
-        await service.findAll(admin);
+        await service.findAll(admin, pagination);
 
-        expect(repository.findAll).toHaveBeenCalledOnce();
+        expect(repository.findAll).toHaveBeenCalledWith(pagination);
         expect(repository.findAllByOrganizerId).not.toHaveBeenCalled();
     });
 

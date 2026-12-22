@@ -9,6 +9,7 @@ import {
     ticketSchema,
 } from "../db/schema/order.schema.js";
 import {UnexpectedError} from "../shared/errors/unexpected.error.js";
+import type {Pagination} from "../shared/validation/pagination.js";
 
 export class OrderRepository {
     constructor(private readonly db: Database) {}
@@ -34,12 +35,14 @@ export class OrderRepository {
         return {...createdOrder, tickets: createdTickets};
     }
 
-    async findAllByUserId(userId: string): Promise<OrderWithTickets[]> {
+    async findAllByUserId(userId: string, {limit, offset}: Pagination): Promise<OrderWithTickets[]> {
         const orders = await this.db
             .select()
             .from(orderSchema)
             .where(eq(orderSchema.userId, userId))
-            .orderBy(desc(orderSchema.createdAt), asc(orderSchema.id));
+            .orderBy(desc(orderSchema.createdAt), asc(orderSchema.id))
+            .limit(limit)
+            .offset(offset);
 
         if (orders.length === 0) {
             return [];

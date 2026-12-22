@@ -11,6 +11,7 @@ import type {OrderRepository} from "./order.repository.js";
 import type {CheckoutItem} from "../payment/payment.gateway.js";
 import {PaymentGateway} from "../payment/payment.gateway.js";
 import type {JobQueue} from "../jobs/job.queue.js";
+import type {Pagination} from "../shared/validation/pagination.js";
 
 export class OrderService {
     constructor(
@@ -38,8 +39,8 @@ export class OrderService {
         return {order, checkoutUrl};
     }
 
-    async findMine(user: AuthUser): Promise<OrderWithTickets[]> {
-        return this.orderRepository.findAllByUserId(user.id);
+    async findMine(user: AuthUser, pagination: Pagination): Promise<OrderWithTickets[]> {
+        return this.orderRepository.findAllByUserId(user.id, pagination);
     }
 
     async markPaid(orderId: string, stripePaymentIntentId: string): Promise<void> {

@@ -86,4 +86,34 @@ describe("/api/admin/users", () => {
 
         expect(response.status).toBe(404);
     });
+
+    it("pagineerib administraatori kasutajate nimekirja limit ja offset parameetritega", async () => {
+        await loginAs("attendee");
+        await loginAs("attendee");
+        await loginAs("attendee");
+        await loginAs("attendee");
+
+        const admin = await loginAs("admin");
+
+        const firstResponse = await request(app).get("/api/admin/users?limit=2").set("Cookie", admin.cookie);
+
+        expect(firstResponse.status).toBe(200);
+        expect(firstResponse.body).toHaveLength(2);
+
+        const secondResponse = await request(app).get("/api/admin/users?limit=2&offset=2").set("Cookie", admin.cookie);
+
+        expect(secondResponse.status).toBe(200);
+        expect(secondResponse.body).toHaveLength(2);
+    });
+
+    it("tagastab 400, kui administraatori kasutajate pagineerimise parameetrid on vigased", async () => {
+        const admin = await loginAs("admin");
+
+        const tooMany = await request(app).get("/api/admin/users?limit=101").set("Cookie", admin.cookie);
+
+        const invalid = await request(app).get("/api/admin/users?limit=abc").set("Cookie", admin.cookie);
+
+        expect(tooMany.status).toBe(400);
+        expect(invalid.status).toBe(400);
+    });
 });
