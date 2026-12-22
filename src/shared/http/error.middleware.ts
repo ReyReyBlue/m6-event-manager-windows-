@@ -32,7 +32,6 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
         return;
     }
 
-    // oxlint-disable-next-line no-console -- asendub logijaga (#44)
-    console.error(err);
+    req.log.error({err}, "Ootamatu viga");
     res.status(StatusCode.INTERNAL_SERVER_ERROR).json({error: "Serveri viga"});
 };

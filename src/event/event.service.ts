@@ -6,6 +6,7 @@ import type {JobQueue} from "../jobs/job.queue.js";
 import type {CreateEventDto} from "./dto/create-event.dto.js";
 import type {EventRepository} from "./event.repository.js";
 import type {Pagination} from "../shared/validation/pagination.js";
+import {logger} from "../shared/logging/logger.js";
 
 export class EventService {
     constructor(
@@ -93,11 +94,15 @@ export class EventService {
     async cancel(id: string, user: AuthUser): Promise<Event> {
         await this.findForStatusChange(id, user, "published", "cancelled");
 
-        return this.db.transaction(async (tx) => {
-            const cancelled = await this.updateStatus(id, "cancelled", tx);
+        const cancelled = await this.db.transaction(async (tx) => {
+            const event = await this.updateStatus(id, "cancelled", tx);
             await this.jobQueue.eventCancelled(id, tx);
-            return cancelled;
+            return event;
         });
+
+        logger.child({module: "event"}).info({eventId: id}, "Üritus tühistati, tagasimaksed lisati järjekorda");
+
+        return cancelled;
     }
 
     private async findForStatusChange(

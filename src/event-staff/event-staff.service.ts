@@ -3,6 +3,7 @@ import type {EventService} from "../event/event.service.js";
 import type {UserRepository} from "../user/user.repository.js";
 import {ConflictError, NotFoundError} from "../shared/errors/http.errors.js";
 import type {EventStaffRepository, StaffMember} from "./event-staff.repository.js";
+import {logger} from "../shared/logging/logger.js";
 
 export class EventStaffService {
     constructor(
@@ -32,6 +33,15 @@ export class EventStaffService {
             throw new ConflictError("Turvamees on juba sellel üritusel");
         }
 
+        logger.child({module: "event-staff"}).info(
+            {
+                eventId,
+                staffUserId: member.id,
+                changedBy: user.id,
+            },
+            "Turvamees lisati üritusele",
+        );
+
         return this.repository.findAllByEventId(eventId);
     }
 
@@ -41,6 +51,15 @@ export class EventStaffService {
         if (!(await this.repository.remove(eventId, userId))) {
             throw new NotFoundError("Seda turvameest sellel üritusel pole");
         }
+
+        logger.child({module: "event-staff"}).info(
+            {
+                eventId,
+                staffUserId: userId,
+                changedBy: user.id,
+            },
+            "Turvamees eemaldati üritusest",
+        );
     }
 
     async isStaff(eventId: string, user: AuthUser): Promise<boolean> {

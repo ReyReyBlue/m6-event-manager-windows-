@@ -17,9 +17,11 @@ import {userRouter} from "./user/user.routes.js";
 import {eventStaffRouter} from "./event-staff/event-staff.routes.js";
 import {scanRouter} from "./scan/scan.routes.js";
 import {docsRouter} from "./shared/openapi/docs.routes.js";
+import {requestContextMiddleware, requestLogger} from "./shared/logging/request-logger.middleware.js";
 
 const app = express();
-
+app.use(requestLogger);
+app.use(requestContextMiddleware);
 app.use(helmet());
 app.use(cors({origin: allowedOrigins, credentials: true}));
 
