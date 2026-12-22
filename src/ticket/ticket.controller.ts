@@ -13,4 +13,10 @@ export class TicketController {
         await this.service.cancel(id, req.user!);
         res.status(StatusCode.ACCEPTED).end();
     };
+
+    qr: RequestHandler = async (req, res) => {
+        const {id} = ticketIdParams.parse(req.params);
+        const svg = await this.service.qrSvg(id, req.user!);
+        res.type("image/svg+xml").send(svg);
+    };
 }

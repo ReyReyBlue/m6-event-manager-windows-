@@ -6,6 +6,7 @@ import {ConflictError, NotFoundError} from "../shared/errors/http.errors.js";
 import {UnexpectedError} from "../shared/errors/unexpected.error.js";
 import type {TicketTypeRepository} from "../ticket-type/ticket-type.repository.js";
 import type {TicketDetails, TicketRepository} from "./ticket.repository.js";
+import QRCode from "qrcode";
 
 export class TicketService {
     constructor(
@@ -28,6 +29,16 @@ export class TicketService {
         }
 
         await this.jobQueue.refundTicket(ticket.id);
+    }
+
+    async qrSvg(id: string, user: AuthUser): Promise<string> {
+        const ticket = await this.findOwnedById(id, user);
+
+        if (ticket.status !== "active") {
+            throw new ConflictError("QR-kood on ainult kehtival piletil");
+        }
+
+        return QRCode.toString(ticket.code, {type: "svg"});
     }
 
     async refund(ticketId: string): Promise<void> {

@@ -177,3 +177,77 @@ describe("/api/tickets/:id/cancel", () => {
         expect(stripeSpy).not.toHaveBeenCalled();
     });
 });
+
+describe("/api/tickets/:id/qr", () => {
+    beforeEach(() => {
+        mockStripeCheckout();
+    });
+
+    it("tagastab 401, kui kasutaja ei ole sisse logitud", async () => {
+        const {tickets} = await buyPaidTickets(1, {
+            name: "Tavapilet",
+            priceCents: 2500,
+            capacity: 10,
+        });
+
+        const response = await request(app).get(`/api/tickets/${tickets[0].id}/qr`);
+
+        expect(response.status).toBe(401);
+    });
+
+    it("tagastab omaniku aktiivsele piletile SVG QR-koodi", async () => {
+        const {buyer, tickets} = await buyPaidTickets(1, {
+            name: "Tavapilet",
+            priceCents: 2500,
+            capacity: 10,
+        });
+
+        const response = await request(app).get(`/api/tickets/${tickets[0].id}/qr`).set("Cookie", buyer.cookie);
+
+        expect(response.status).toBe(200);
+        expect(response.headers["content-type"]).toContain("image/svg+xml");
+        expect(response.body.toString("utf8")).toMatch(/^<svg/);
+    });
+
+    it("tagastab 404, kui kasutaja proovib vaadata teise kasutaja pileti QR-koodi", async () => {
+        const {tickets} = await buyPaidTickets(1, {
+            name: "Tavapilet",
+            priceCents: 2500,
+            capacity: 10,
+        });
+        const otherBuyer = await loginAs("attendee");
+
+        const response = await request(app).get(`/api/tickets/${tickets[0].id}/qr`).set("Cookie", otherBuyer.cookie);
+
+        expect(response.status).toBe(404);
+    });
+
+    it("lubab adminil vaadata teise kasutaja pileti QR-koodi", async () => {
+        const {tickets} = await buyPaidTickets(1, {
+            name: "Tavapilet",
+            priceCents: 2500,
+            capacity: 10,
+        });
+        const admin = await loginAs("admin");
+
+        const response = await request(app).get(`/api/tickets/${tickets[0].id}/qr`).set("Cookie", admin.cookie);
+
+        expect(response.status).toBe(200);
+        expect(response.headers["content-type"]).toContain("image/svg+xml");
+        expect(response.body.toString("utf8")).toMatch(/^<svg/);
+    });
+
+    it("tagastab 409, kui pilet on tühistatud", async () => {
+        const {buyer, tickets} = await buyPaidTickets(1, {
+            name: "Tavapilet",
+            priceCents: 2500,
+            capacity: 10,
+        });
+
+        await pool.query("UPDATE tickets SET status = 'cancelled' WHERE id = $1", [tickets[0].id]);
+
+        const response = await request(app).get(`/api/tickets/${tickets[0].id}/qr`).set("Cookie", buyer.cookie);
+
+        expect(response.status).toBe(409);
+    });
+});

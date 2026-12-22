@@ -25,3 +25,4 @@ export const ticketRouter = Router();
 ticketRouter.use(requireAuth);
 
 ticketRouter.post("/:id/cancel", ticketController.cancel);
+ticketRouter.get("/:id/qr", ticketController.qr);
