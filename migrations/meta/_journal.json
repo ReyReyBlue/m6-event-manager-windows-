@@ -50,6 +50,13 @@
       "when": 1797856794710,
       "tag": "20261221123954_create_event_staff_table",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797928412407,
+      "tag": "20261222083332_add_ticket_scanning",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,5 @@
 import {sql} from "drizzle-orm";
-import {check, integer, pgEnum, pgTable, uniqueIndex, uuid, varchar} from "drizzle-orm/pg-core";
+import {check, integer, pgEnum, pgTable, timestamp, uniqueIndex, uuid, varchar} from "drizzle-orm/pg-core";
 import {timestamps} from "../columns.helpers.js";
 import {user} from "./auth.js";
 import {eventSchema} from "./event.schema.js";
@@ -43,6 +43,8 @@ export const ticketSchema = pgTable("tickets", {
     priceCents: integer().notNull(),
     code: varchar({length: 64}).notNull().unique(),
     status: ticketStatusEnum().notNull().default("pending"),
+    usedAt: timestamp({withTimezone: true}),
+    scannedBy: uuid().references(() => user.id, {onDelete: "restrict"}),
     ...timestamps,
 });
 

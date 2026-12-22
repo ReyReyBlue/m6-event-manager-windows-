@@ -7,7 +7,7 @@ import {type CreateEvent, type EventStatusEnum, eventSchema} from "../db/schema/
 import {type TicketType, ticketTypeSchema} from "../db/schema/ticket-type.schema.js";
 import {UnexpectedError} from "../shared/errors/unexpected.error.js";
 import {type Ticket, orderSchema, ticketSchema} from "../db/schema/order.schema.js";
-import { eventStaffSchema } from "../db/schema/event-staff.schema.js";
+import {eventStaffSchema} from "../db/schema/event-staff.schema.js";
 
 if (env.NODE_ENV === "production") {
     console.error("Seederit ei käivitata tootmises");
@@ -79,7 +79,10 @@ async function createOrder(userId: string, eventId: string, items: SeedItem[], s
         .returning();
     if (!order) throw new UnexpectedError("Tellimust ei loodud");
 
-    await db.insert(ticketSchema).values(tickets.map((ticket) => ({...ticket, orderId: order.id})));
+    const createdTickets = await db
+        .insert(ticketSchema)
+        .values(tickets.map((ticket) => ({...ticket, orderId: order.id})))
+        .returning();
 
     if (status !== "expired") {
         for (const {ticketType, quantity} of items) {
@@ -89,6 +92,7 @@ async function createOrder(userId: string, eventId: string, items: SeedItem[], s
                 .where(eq(ticketTypeSchema.id, ticketType.id));
         }
     }
+    return createdTickets;
 }
 
 const realUserEmail = process.argv[2];
@@ -162,13 +166,26 @@ await createOrder(attendeeA.id, rock.id, [{ticketType: typeOf("Rokiõhtu", "VIP"
 await createOrder(attendeeB.id, rock.id, [{ticketType: typeOf("Rokiõhtu", "VIP"), quantity: 6}], "paid");
 await createOrder(attendeeA.id, rock.id, [{ticketType: typeOf("Rokiõhtu", "Tavapilet"), quantity: 2}], "paid");
 
-// Täna õhtul: kehtivad piletid skännimiseks (#40)
-await createOrder(
+// Täna õhtul: üks kasutatud ja üks aktiivne pilet skännimiseks (#40)
+const tonightTickets = await createOrder(
     attendeeA.id,
     tonight.id,
     [{ticketType: typeOf("Elektroonilise muusika öö", "Tavapilet"), quantity: 2}],
     "paid",
 );
+
+const [usedTicket] = tonightTickets;
+
+if (usedTicket) {
+    await db
+        .update(ticketSchema)
+        .set({
+            status: "used",
+            usedAt: new Date(),
+            scannedBy: security.id,
+        })
+        .where(eq(ticketSchema.id, usedTicket.id));
+}
 
 // Makse ootel ja aegunud tellimus
 await createOrder(attendeeB.id, jazz.id, [{ticketType: typeOf("Jazzi õhtu", "Tavapilet"), quantity: 2}], "pending");

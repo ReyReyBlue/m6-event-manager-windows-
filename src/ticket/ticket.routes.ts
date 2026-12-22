@@ -10,7 +10,7 @@ import {TicketRepository} from "./ticket.repository.js";
 import {JobQueue} from "../jobs/job.queue.js";
 import {boss} from "../jobs/boss.js";
 
-const ticketRepository = new TicketRepository(db);
+export const ticketRepository = new TicketRepository(db);
 export const ticketService = new TicketService(
     db,
     ticketRepository,
