@@ -10,6 +10,7 @@ import {OrderRepository} from "./order.repository.js";
 import {OrderService} from "./order.service.js";
 import {PaymentGateway} from "../payment/payment.gateway.js";
 import {stripe} from "../payment/stripe.js";
+import {orderLimiter} from "../shared/security/rate-limit.middleware.js";
 
 const orderRepository = new OrderRepository(db);
 const paymentGateway = new PaymentGateway(stripe);
@@ -27,5 +28,5 @@ export const orderRouter = Router();
 
 orderRouter.use(requireAuth);
 
-orderRouter.post("/", orderController.create);
+orderRouter.post("/", orderLimiter, orderController.create);
 orderRouter.get("/me", orderController.findMine);

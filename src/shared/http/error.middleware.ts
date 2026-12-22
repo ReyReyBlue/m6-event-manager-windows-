@@ -17,6 +17,11 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
         return;
     }
 
+    if (err.type === "entity.too.large") {
+        res.status(StatusCode.PAYLOAD_TOO_LARGE).json({error: "Päringu keha on liiga suur"});
+        return;
+    }
+
     if (err.cause?.code === "23505") {
         res.status(StatusCode.CONFLICT).json({error: "Konflikt andmete praeguse olekuga"});
         return;
