@@ -1,13 +1,18 @@
+import {z} from "zod";
 import type {AuthUser} from "../express.js";
-import type {Role} from "../roles.js";
+import {ROLES} from "../roles.js";
 
-export type MeResponseDto = {
-    id: string;
-    name: string;
-    email: string;
-    image: string | null;
-    role: Role | null;
-};
+export const meResponseSchema = z
+    .strictObject({
+        id: z.uuid(),
+        name: z.string(),
+        email: z.email(),
+        image: z.string().nullable(),
+        role: z.enum(ROLES).nullable(),
+    })
+    .meta({id: "Me"});
+
+export type MeResponseDto = z.infer<typeof meResponseSchema>;
 
 export function toMeResponse(user: AuthUser): MeResponseDto {
     return {

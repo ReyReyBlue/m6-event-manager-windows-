@@ -1,11 +1,16 @@
+import {z} from "zod";
 import type {TicketType} from "../../db/schema/ticket-type.schema.js";
 
-export type PublicTicketTypeResponseDto = {
-    id: string;
-    name: string;
-    priceCents: number;
-    available: number;
-};
+export const publicTicketTypeResponseSchema = z
+    .strictObject({
+        id: z.string().uuid(),
+        name: z.string(),
+        priceCents: z.number().int().nonnegative(),
+        available: z.number().int().nonnegative(),
+    })
+    .meta({id: "PublicTicketType"});
+
+export type PublicTicketTypeResponseDto = z.infer<typeof publicTicketTypeResponseSchema>;
 
 export function toPublicTicketTypeResponse(ticketType: TicketType): PublicTicketTypeResponseDto {
     return {

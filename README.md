@@ -75,6 +75,19 @@ Kui lisad käsule e-posti aadressi (`npm run seed -- [email]`), muudetakse vasta
 
 ---
 
+## API dokumentatsioon
+
+API dokumentatsioon on loodud OpenAPI 3.1 spetsifikatsiooni ja Scalar abil.
+
+Käivita server käsuga `npm run server` ning ava seejärel:
+
+- **Interaktiivne API dokumentatsioon (Scalar):** http://localhost:3000/api/docs
+- **OpenAPI 3.1 JSON-spetsifikatsioon:** http://localhost:3000/api/openapi.json
+
+Dokumentatsioon sisaldab API endpoint'e, päringute parameetreid, autentimise nõudeid ja vastuste skeeme.
+
+Vastuste skeemid on määratletud Zod abil ning neid kasutatakse OpenAPI spetsifikatsiooni genereerimiseks ja API lepingu testimiseks.
+
 ## Taustatöötaja
 
 Piletite tühistamise ja Stripe'i tagasimaksete töötlemiseks peab töötama eraldi taustatöötaja.

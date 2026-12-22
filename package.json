@@ -36,7 +36,9 @@
     },
     "homepage": "https://github.com/ReyReyBlue/m6-event-manager-windows-#readme",
     "dependencies": {
+        "@asteasolutions/zod-to-openapi": "^9.3.0",
         "@better-auth/drizzle-adapter": "^1.7.26",
+        "@scalar/express-api-reference": "^0.10.51",
         "better-auth": "^1.7.26",
         "cors": "^2.8.6",
         "drizzle-orm": "^0.45.4",

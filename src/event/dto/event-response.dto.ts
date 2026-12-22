@@ -1,23 +1,29 @@
-import type {Event, EventStatusEnum} from "../../db/schema/event.schema.js";
+import {z} from "zod";
+import type {Event} from "../../db/schema/event.schema.js";
+import {statusEnum} from "../../db/schema/event.schema.js";
 
-export type EventResponseDto = {
-    id: string;
-    title: string;
-    description: string;
-    shortDescription: string;
-    imageUrl: string | null;
-    locationName: string;
-    address: string;
-    city: string;
-    startsAt: string;
-    endsAt: string;
-    salesStartAt: string;
-    salesEndAt: string;
-    organizerId: string;
-    status: EventStatusEnum;
-    createdAt: string;
-    updatedAt: string;
-};
+export const eventResponseSchema = z
+    .strictObject({
+        id: z.string().uuid(),
+        title: z.string(),
+        description: z.string(),
+        shortDescription: z.string(),
+        imageUrl: z.string().nullable(),
+        locationName: z.string(),
+        address: z.string(),
+        city: z.string(),
+        startsAt: z.string().datetime(),
+        endsAt: z.string().datetime(),
+        salesStartAt: z.string().datetime(),
+        salesEndAt: z.string().datetime(),
+        organizerId: z.string().uuid(),
+        status: z.enum(statusEnum.enumValues),
+        createdAt: z.string().datetime(),
+        updatedAt: z.string().datetime(),
+    })
+    .meta({id: "Event"});
+
+export type EventResponseDto = z.infer<typeof eventResponseSchema>;
 
 export function toEventResponse(event: Event): EventResponseDto {
     return {

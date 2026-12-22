@@ -3,6 +3,7 @@ import {describe, expect, it} from "vitest";
 import app from "../../src/app.js";
 import {loginAs} from "../helpers/auth.js";
 import {eventBody} from "../helpers/factories.js";
+import {expectMatchesContract} from "../helpers/contract.js";
 
 describe("/api/admin/users", () => {
     it("tagastab 403, kui korraldaja proovib kasutajaid vaadata", async () => {
@@ -21,6 +22,7 @@ describe("/api/admin/users", () => {
         const response = await request(app).get("/api/admin/users").set("Cookie", admin.cookie);
 
         expect(response.status).toBe(200);
+        expectMatchesContract(response, "get", "/api/admin/users");
         expect(response.body).toHaveLength(3);
 
         const ids = response.body.map((user: {id: string}) => user.id);

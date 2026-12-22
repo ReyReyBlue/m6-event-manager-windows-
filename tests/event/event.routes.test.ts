@@ -5,6 +5,7 @@ import {createEventAsOrganizer, createPublishedEvent} from "../helpers/api.js";
 import {loginAs} from "../helpers/auth.js";
 import {eventBody} from "../helpers/factories.js";
 import {pool} from "../../src/db/index.js";
+import {expectMatchesContract} from "../helpers/contract.js";
 
 describe("/api/events (haldus)", () => {
     it("tagastab 401, kui kasutaja pole sisse loginud", async () => {
@@ -54,6 +55,7 @@ describe("/api/events (haldus)", () => {
         const response = await request(app).get("/api/events").set("Cookie", first.organizer.cookie);
 
         expect(response.status).toBe(200);
+        expectMatchesContract(response, "get", "/api/events");
         expect(response.body).toHaveLength(1);
         expect(response.body[0].id).toBe(first.event.id);
     });

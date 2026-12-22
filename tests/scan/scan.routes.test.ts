@@ -5,6 +5,7 @@ import {pool} from "../../src/db/index.js";
 import {buyPaidTickets} from "../helpers/api.js";
 import {loginAs} from "../helpers/auth.js";
 import {mockStripeCheckout} from "../helpers/stripe.js";
+import {expectMatchesContract} from "../helpers/contract.js";
 
 describe("/api/scan", () => {
     it("lubab turvatöötajal aktiivse pileti skannida ja salvestab skannija ning aja", async () => {
@@ -34,6 +35,7 @@ describe("/api/scan", () => {
             .send({eventId: event.id, code: tickets[0].code});
 
         expect(response.status).toBe(200);
+        expectMatchesContract(response, "post", "/api/scan");
         expect(response.body).toMatchObject({
             ticketId: tickets[0].id,
             ticketType: "VIP",
