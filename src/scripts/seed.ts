@@ -95,6 +95,15 @@ async function createOrder(userId: string, eventId: string, items: SeedItem[], s
     return createdTickets;
 }
 
+async function cancelTicket(ticket: Ticket) {
+    await db.update(ticketSchema).set({status: "cancelled"}).where(eq(ticketSchema.id, ticket.id));
+
+    await db
+        .update(ticketTypeSchema)
+        .set({sold: sql`${ticketTypeSchema.sold} - 1`})
+        .where(eq(ticketTypeSchema.id, ticket.ticketTypeId));
+}
+
 const realUserEmail = process.argv[2];
 
 if (realUserEmail) {
@@ -194,6 +203,34 @@ await createOrder(attendeeA.id, jazz.id, [{ticketType: typeOf("Jazzi õhtu", "VI
 // Möödunud üritus
 await createOrder(attendeeA.id, opera.id, [{ticketType: typeOf("Ooperigala", "Tavapilet"), quantity: 2}], "paid");
 
+// Ostja tühistab enda Rokiõhtu pileti – tagastatud raha
+const cancelledTicketOrder = await createOrder(
+    attendeeB.id,
+    rock.id,
+    [{ticketType: typeOf("Rokiõhtu", "Tavapilet"), quantity: 1}],
+    "paid",
+);
+
+const [cancelledTicket] = cancelledTicketOrder;
+
+if (cancelledTicket) {
+    await cancelTicket(cancelledTicket);
+}
+
+// Üritus tühistatakse pärast piletite müüki – kõik piletid tagastatakse
+const cancelledConcert = eventByTitle("Tühistatud kontsert");
+
+const refundedTickets = await createOrder(
+    attendeeA.id,
+    cancelledConcert.id,
+    [{ticketType: typeOf("Tühistatud kontsert", "Tavapilet"), quantity: 2}],
+    "paid",
+);
+
+for (const ticket of refundedTickets) {
+    await cancelTicket(ticket);
+}
+
 if (realUserEmail) {
     const [realUser] = await db.select().from(user).where(eq(user.email, realUserEmail));
     if (realUser) {
@@ -206,6 +243,31 @@ if (realUserEmail) {
         );
     }
 }
+
+const mismatches = await db.execute<{name: string; sold: number; tickets: string}>(sql`
+    SELECT
+        tt.name,
+        tt.sold,
+        COUNT(t.id) FILTER (WHERE t.status IN ('pending', 'active', 'used')) AS tickets
+    FROM ticket_types tt
+    LEFT JOIN tickets t ON t.ticket_type_id = tt.id
+    GROUP BY tt.id
+    HAVING tt.sold <> COUNT(t.id) FILTER (WHERE t.status IN ('pending', 'active', 'used'))
+`);
+
+if (mismatches.rows.length > 0) {
+    console.error("sold ei klapi piletitega:", mismatches.rows);
+    process.exit(1);
+}
+
+console.log("\nSeederi andmed on loodud. Testimiseks kasuta järgmisi rolle:");
+
+console.table([
+    {roll: "admin", kes: realUserEmail ?? "admin@seed.test (sisse logida ei saa)"},
+    {roll: "organizer", kes: "organizer-a@seed.test, organizer-b@seed.test"},
+    {roll: "security", kes: "security@seed.test (Rokiõhtu, Elektroonilise muusika öö)"},
+    {roll: "attendee", kes: "attendee-a@seed.test, attendee-b@seed.test"},
+]);
 
 console.log(`Valmis: 6 kasutajat, ${events.length} üritust, ${ticketTypes.length} piletitüüpi`);
 await pool.end();

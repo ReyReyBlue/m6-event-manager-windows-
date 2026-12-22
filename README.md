@@ -75,6 +75,58 @@ Kui lisad käsule e-posti aadressi (`npm run seed -- [email]`), muudetakse vasta
 
 ---
 
+## Läbimängimine
+
+Seeder loob näidisandmed, mille abil saab rakenduse funktsionaalsust testida erinevate kasutajarollidega.
+
+Käivita seeder:
+
+```bash
+npm run seed
+```
+
+Administraatori rolli määramiseks kasuta enda olemasoleva kasutaja e-posti aadressi:
+
+```bash
+npm run seed -- sinu@gmail.com
+```
+
+Seeder väljastab pärast edukat käivitamist kasutajarollide kokkuvõtte.
+
+### Teststsenaariumid rollide kaupa
+
+| Roll          | Testimine                                                                                                                                               |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Guest**     | Vaata avalikku ürituste nimekirja. Rokiõhtu VIP-piletid on välja müüdud (0 saadaval). Tehnoloogiakonverentsi piletimüük ei ole veel alanud.             |
+| **Attendee**  | Osta Jazzi õhtule pilet testkaardiga. Vaata enda pileteid ja QR-koodi. Tühista enda Rokiõhtu pilet ning kontrolli, et tühistatud piletil QR-koodi pole. |
+| **Organizer** | Avalda Suvefestival, muuda piletitüüpe, lisa turvatöötaja ning tühista üritus. Kontrolli, et taustatöötaja töötleb piletite tagasimaksed.               |
+| **Security**  | Ava Elektroonilise muusika öö ning skänni kehtiv pilet. Proovi sama piletit uuesti skännida ja kontrolli, et süsteem lükkab selle tagasi.               |
+| **Admin**     | Muuda kasutajate rolle ning vaata kõiki üritusi.                                                                                                        |
+
+### Seederi loodud eristsenaariumid
+
+- Rokiõhtu VIP-piletid on välja müüdud (10/10).
+- Rokiõhtul on ostja poolt tühistatud ja tagastatud pilet.
+- Tühistatud kontserdil on kaks tagastatud piletit.
+- Jazzi õhtul on makse ootel ja aegunud tellimus.
+- Elektroonilise muusika ööl on üks juba kasutatud ja üks aktiivne pilet.
+- Ooperigala on toimunud ning sellel on müüdud pileteid.
+
+### Testkasutajad
+
+| Roll      | E-post                                                |
+| --------- | ----------------------------------------------------- |
+| Organizer | `organizer-a@seed.test`                               |
+| Organizer | `organizer-b@seed.test`                               |
+| Security  | `security@seed.test`                                  |
+| Attendee  | `attendee-a@seed.test`                                |
+| Attendee  | `attendee-b@seed.test`                                |
+| Admin     | Päris kasutaja e-post, mis anti seederile argumendina |
+
+Seederi loodud kasutajad ei saa automaatselt sisse logida. Administraatorina saab kasutada enda olemasolevat autentitud kontot.
+
+**NB!** `npm run seed` kustutab olemasolevad üritused ja loob näidisandmed uuesti. Kasuta ainult arenduskeskkonnas. Seeder kontrollib ka piletitüüpide müüginumbrite (`sold`) vastavust aktiivsete, ootel ja kasutatud piletite arvule ning peatub vea korral.
+
 ## API dokumentatsioon
 
 API dokumentatsioon on loodud OpenAPI 3.1 spetsifikatsiooni ja Scalar abil.
