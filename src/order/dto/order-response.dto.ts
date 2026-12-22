@@ -1,21 +1,34 @@
-import type {OrderWithTickets, Ticket} from "../../db/schema/order.schema.js";
+import {z} from "zod";
+import {orderStatusEnum, ticketStatusEnum, type OrderWithTickets, type Ticket} from "../../db/schema/order.schema.js";
 
-export type TicketResponseDto = {
-    id: string;
-    ticketTypeId: string;
-    priceCents: number;
-    code: string;
-    status: Ticket["status"];
-};
+export const ticketResponseSchema = z
+    .strictObject({
+        id: z.string().uuid(),
+        ticketTypeId: z.string().uuid(),
+        priceCents: z.number().int().nonnegative(),
+        code: z.string(),
+        status: z.enum(ticketStatusEnum.enumValues),
+    })
+    .meta({id: "Ticket"});
 
-export type OrderResponseDto = {
-    id: string;
-    eventId: string;
-    status: OrderWithTickets["status"];
-    totalCents: number;
-    createdAt: string;
-    tickets: TicketResponseDto[];
-};
+export const orderResponseSchema = z
+    .strictObject({
+        id: z.string().uuid(),
+        eventId: z.string().uuid(),
+        status: z.enum(orderStatusEnum.enumValues),
+        totalCents: z.number().int().nonnegative(),
+        createdAt: z.string().datetime(),
+        tickets: z.array(ticketResponseSchema),
+    })
+    .meta({id: "Order"});
+
+export const checkoutResponseSchema = orderResponseSchema
+    .extend({
+        checkoutUrl: z.url(),
+    })
+    .meta({id: "Checkout"});
+export type TicketResponseDto = z.infer<typeof ticketResponseSchema>;
+export type OrderResponseDto = z.infer<typeof orderResponseSchema>;
 
 export function toTicketResponse(ticket: Ticket): TicketResponseDto {
     return {

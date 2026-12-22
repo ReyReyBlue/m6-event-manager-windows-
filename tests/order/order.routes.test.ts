@@ -6,6 +6,7 @@ import {createEventAsOrganizer, createOnSaleEvent, createPublishedEvent, createT
 import {loginAs} from "../helpers/auth.js";
 import {orderBody} from "../helpers/factories.js";
 import {CHECKOUT_URL, mockStripeCheckout} from "../helpers/stripe.js";
+import {expectMatchesContract} from "../helpers/contract.js";
 
 describe("/api/orders", () => {
     beforeEach(() => {
@@ -36,6 +37,7 @@ describe("/api/orders", () => {
             );
 
         expect(response.status).toBe(201);
+        expectMatchesContract(response, "post", "/api/orders");
         expect(response.body.checkoutUrl).toBe(CHECKOUT_URL);
         expect(response.body).toMatchObject({
             eventId: event.id,

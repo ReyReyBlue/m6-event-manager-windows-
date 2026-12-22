@@ -1,11 +1,16 @@
+import {z} from "zod";
 import type {StaffMember} from "../event-staff.repository.js";
 
-export type StaffResponseDto = {
-    userId: string;
-    name: string;
-    email: string;
-    addedAt: string;
-};
+export const staffResponseSchema = z
+    .strictObject({
+        userId: z.string().uuid(),
+        name: z.string(),
+        email: z.email(),
+        addedAt: z.string().datetime(),
+    })
+    .meta({id: "Staff"});
+
+export type StaffResponseDto = z.infer<typeof staffResponseSchema>;
 
 export function toStaffResponse(member: StaffMember): StaffResponseDto {
     return {

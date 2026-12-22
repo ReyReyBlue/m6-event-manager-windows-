@@ -1,19 +1,24 @@
+import {z} from "zod";
 import type {Event} from "../../db/schema/event.schema.js";
 
-export type PublicEventResponseDto = {
-    id: string;
-    title: string;
-    description: string;
-    shortDescription: string;
-    imageUrl: string | null;
-    locationName: string;
-    address: string;
-    city: string;
-    startsAt: string;
-    endsAt: string;
-    salesStartAt: string;
-    salesEndAt: string;
-};
+export const publicEventResponseSchema = z
+    .strictObject({
+        id: z.string().uuid(),
+        title: z.string(),
+        description: z.string(),
+        shortDescription: z.string(),
+        imageUrl: z.string().nullable(),
+        locationName: z.string(),
+        address: z.string(),
+        city: z.string(),
+        startsAt: z.string().datetime(),
+        endsAt: z.string().datetime(),
+        salesStartAt: z.string().datetime(),
+        salesEndAt: z.string().datetime(),
+    })
+    .meta({id: "PublicEvent"});
+
+export type PublicEventResponseDto = z.infer<typeof publicEventResponseSchema>;
 
 export function toPublicEventResponse(event: Event): PublicEventResponseDto {
     return {

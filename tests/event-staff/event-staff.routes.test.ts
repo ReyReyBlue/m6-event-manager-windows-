@@ -3,6 +3,7 @@ import {describe, expect, it} from "vitest";
 import app from "../../src/app.js";
 import {createEventAsOrganizer} from "../helpers/api.js";
 import {loginAs} from "../helpers/auth.js";
+import {expectMatchesContract} from "../helpers/contract.js";
 
 describe("/api/events/:eventId/staff", () => {
     it("tagastab 401, kui kasutaja pole sisse loginud", async () => {
@@ -23,6 +24,7 @@ describe("/api/events/:eventId/staff", () => {
             .send({email: security.user.email});
 
         expect(response.status).toBe(201);
+        expectMatchesContract(response, "post", "/api/events/{eventId}/staff");
         expect(response.body).toHaveLength(1);
         expect(response.body[0]).toMatchObject({
             userId: security.user.id,

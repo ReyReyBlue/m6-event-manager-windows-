@@ -13,6 +13,7 @@ import {eventBody, orderBody} from "../helpers/factories.js";
 import {pool} from "../../src/db/index.js";
 import {mockStripeCheckout, mockStripeRefund} from "../helpers/stripe.js";
 import {ticketService} from "../../src/ticket/ticket.routes.js";
+import {expectMatchesContract} from "../helpers/contract.js";
 
 describe("/api/events/:eventId/ticket-types", () => {
     beforeEach(() => {
@@ -141,6 +142,18 @@ describe("/api/events/:eventId/ticket-types", () => {
             .send({name: "Tavapilet", priceCents: 2500, capacity: 100});
 
         expect(response.status).toBe(409);
+    });
+
+    it("tagastab korraldajale ürituse piletitüübid OpenAPI lepingu järgi", async () => {
+        const {organizer, event} = await createEventAsOrganizer();
+
+        await createTicketType(event.id, organizer.cookie);
+
+        const response = await request(app).get(`/api/events/${event.id}/ticket-types`).set("Cookie", organizer.cookie);
+
+        expect(response.status).toBe(200);
+        expectMatchesContract(response, "get", "/api/events/{eventId}/ticket-types");
+        expect(response.body).toHaveLength(1);
     });
 
     it("kustutab mustandi kustutamisel ka selle piletitüübid", async () => {

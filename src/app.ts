@@ -16,6 +16,7 @@ import {ticketRouter} from "./ticket/ticket.routes.js";
 import {userRouter} from "./user/user.routes.js";
 import {eventStaffRouter} from "./event-staff/event-staff.routes.js";
 import {scanRouter} from "./scan/scan.routes.js";
+import {docsRouter} from "./shared/openapi/docs.routes.js";
 
 const app = express();
 
@@ -27,9 +28,10 @@ app.use("/api/payments", paymentRouter);
 
 app.use("/api", apiLimiter, originCheck);
 app.use(express.json({limit: "10kb"}));
+app.use("/api", docsRouter);
 
 app.use("/api", meRouter);
-app.use("/api/events/:eventId/ticket-types", publicTicketTypeRouter);
+app.use("/api/public/events/:eventId/ticket-types", publicTicketTypeRouter);
 app.use("/api/public/events", publicEventRouter);
 app.use("/api/events/:eventId/ticket-types", ticketTypeRouter);
 app.use("/api/events/:eventId/staff", eventStaffRouter);
