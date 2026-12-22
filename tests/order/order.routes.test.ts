@@ -253,4 +253,16 @@ describe("/api/orders", () => {
         const result = await pool.query("SELECT sold FROM ticket_types WHERE id = $1", [ticketType.id]);
         expect(result.rows[0].sold).toBe(1);
     });
+
+    it("tagastab 429, kui kasutaja teeb minutis üle 10 ostukatse", async () => {
+        const attendee = await loginAs("attendee");
+
+        let response;
+
+        for (let i = 0; i < 11; i++) {
+            response = await request(app).post("/api/orders").set("Cookie", attendee.cookie).send({});
+        }
+
+        expect(response!.status).toBe(429);
+    });
 });
