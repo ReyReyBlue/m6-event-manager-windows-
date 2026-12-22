@@ -1,8 +1,10 @@
-import {readFileSync} from "node:fs";
+import {existsSync, readFileSync} from "node:fs";
 import {parseEnv} from "node:util";
 import {defineConfig} from "vitest/config";
 
-Object.assign(process.env, parseEnv(readFileSync(".env.test", "utf8")));
+if (existsSync(".env.test")) {
+    Object.assign(process.env, parseEnv(readFileSync(".env.test", "utf8")));
+}
 
 export default defineConfig({
     test: {
