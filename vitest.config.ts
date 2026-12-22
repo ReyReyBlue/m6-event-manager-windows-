@@ -15,8 +15,14 @@ export default defineConfig({
         coverage: {
             provider: "v8",
             include: ["src/**/*.ts"],
-            exclude: ["src/server.ts", "src/scripts/**"],
+            exclude: ["src/server.ts", "src/worker.ts", "src/scripts/**"],
             reporter: ["text", "html"],
+            thresholds: {
+                statements: 89,
+                branches: 81,
+                functions: 85,
+                lines: 89,
+            },
         },
     },
 });
